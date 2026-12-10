@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>兒感核心課程｜臨床教學完成紀錄系統</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts (Noto Sans TC + Inter + JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- 載入 Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            medical: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            },
+            tealmed: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 自訂捲軸樣式，適合嵌入 Google Sites 與桌面瀏覽 */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 矩陣表格 Sticky 固定效果 */
+    .matrix-container {
+      max-height: calc(100vh - 300px);
+      min-height: 420px;
+      overflow: auto;
+    }
+    .sticky-header th {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: #f8fafc;
+      box-shadow: 0 1px 0 0 #e2e8f0;
+    }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background-color: #ffffff;
+      box-shadow: 1px 0 0 0 #e2e8f0;
+    }
+    .sticky-header th.sticky-col {
+      z-index: 30;
+      background-color: #f8fafc;
+    }
+    tr:hover td.sticky-col {
+      background-color: #f0f9ff;
+    }
+
+    /* 圓圈字母標記樣式 */
+    .code-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.65rem;
+      height: 1.65rem;
+      border-radius: 9999px;
+      border: 1.75px solid currentColor;
+      font-weight: 700;
+      font-size: 0.8rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    /* 平滑動畫 */
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- 品牌與標題 -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medical-600 to-tealmed-700 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+            <i data-lucide="stethoscope" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">【兒感核心課程】完成紀錄系統</h1>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-medical-50 text-medical-700 border border-medical-200">
+                Pediatric ID Teaching
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+              <span id="saveStatusIndicator" class="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                已自動儲存
+              </span>
+              <span>•</span>
+              <span id="headerSummaryText">載入中...</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側功能按鈕群：管理名單/課程、匯出CSV、備份/還原 -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openManageModal('students')" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i data-lucide="users" class="w-4 h-4 text-medical-600"></i>
+            <span>學員與課程管理</span>
+          </button>
+
+          <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-tealmed-50 hover:bg-tealmed-100 text-tealmed-700 border border-tealmed-200 transition" title="匯出 Excel 可開啟的 CSV 總表">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">匯出 CSV</span>
+          </button>
+
+          <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-medical-600 hover:bg-medical-700 text-white shadow-sm transition">
+            <i data-lucide="database-backup" class="w-4 h-4"></i>
+            <span>備份 / 還原</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 三大主功能頁籤 (Tabs) -->
+      <nav class="flex items-center gap-1 sm:gap-2 mt-3 pt-2 border-t border-slate-100 overflow-x-auto">
+        <button id="tab-btn-matrix" onclick="switchTab('matrix')" class="tab-btn active flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="grid" class="w-4 h-4"></i>
+          <span>1. 上課點名與矩陣總覽</span>
+        </button>
+        <button id="tab-btn-student" onclick="switchTab('student')" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span>2. 學員個別檔案與學習備註</span>
+        </button>
+        <button id="tab-btn-teacher" onclick="switchTab('teacher')" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+          <span>3. 老師的課程備忘錄 (PPT修訂)</span>
+          <span id="teacherTodoBadge" class="hidden px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-mono">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== TAB 1: 上課點名與矩陣總覽 ==================== -->
+    <section id="view-matrix" class="fade-in space-y-4">
+      
+      <!-- 今日授課快捷點名面板 -->
+      <div class="bg-white rounded-2xl border border-medical-200 shadow-sm p-4 sm:p-5 bg-gradient-to-r from-medical-50/70 via-white to-tealmed-50/40">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 flex-1">
+            <!-- 授課日期 -->
+            <div class="sm:col-span-4 lg:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-medical-600"></i>
+                上課日期 (點擊格子亦套用此日)
+              </label>
+              <input type="date" id="quickDateInput" class="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-medical-500 focus:border-medical-500 outline-none" />
+            </div>
+
+            <!-- 快速選擇今日主講課程 -->
+            <div class="sm:col-span-8 lg:col-span-5">
+              <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1">
+                <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-medical-600"></i>
+                今日主講主題（批次登記用）
+              </label>
+              <select id="quickTopicSelect" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-medical-500 focus:border-medical-500 outline-none">
+                <!-- 由 JS 動態填入 -->
+              </select>
+            </div>
+
+            <!-- 出席學員快速勾選 -->
+            <div class="sm:col-span-12 lg:col-span-4">
+              <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center justify-between">
+                <span>勾選今日出席學員：</span>
+                <button type="button" onclick="toggleAllQuickAttendees()" class="text-medical-600 hover:underline text-xs font-medium">全選/取消</button>
+              </label>
+              <div id="quickAttendeesList" class="flex flex-wrap gap-1.5">
+                <!-- 由 JS 動態產生出席勾選膠囊 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 一鍵登記按鈕 -->
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button onclick="batchMarkComplete()" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>一鍵登記今日完課</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 智慧篩選與搜尋工具列 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+          <!-- 核心需求：篩選特定學員還沒上過的課 -->
+          <div class="flex items-center gap-2 bg-amber-50/80 border border-amber-200 px-3 py-1.5 rounded-xl">
+            <i data-lucide="filter" class="w-4 h-4 text-amber-600 flex-shrink-0"></i>
+            <label for="filterUncompletedStudent" class="text-xs font-bold text-amber-900 whitespace-nowrap">還沒上過的課：</label>
+            <select id="filterUncompletedStudent" onchange="renderMatrix()" class="text-sm font-medium bg-transparent text-amber-950 focus:outline-none cursor-pointer pr-2">
+              <option value="ALL">顯示全部 20 堂主題</option>
+              <!-- 動態填入在隊學員 -->
+            </select>
+          </div>
+
+          <!-- 關鍵字搜尋 -->
+          <div class="relative flex-1 max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="matrixSearchInput" oninput="renderMatrix()" placeholder="搜尋課程名稱或分類..." class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-medical-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 額外過濾開關與圖例說明 -->
+        <div class="flex items-center justify-between sm:justify-end gap-4 text-xs text-slate-500">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="filterIncompleteAny" onchange="renderMatrix()" class="rounded text-medical-600 focus:ring-medical-500" />
+            <span>僅顯示尚有人未完課主題</span>
+          </label>
+          <div class="hidden xl:flex items-center gap-3 border-l border-slate-200 pl-3">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> 已完課</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="message-square-text" class="w-3.5 h-3.5 text-amber-500"></i> 含學習備註</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提示橫幅：當啟動「某位學員還沒上過的課」篩選時顯示 -->
+      <div id="uncompletedFilterBanner" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-sm text-amber-900">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 flex-shrink-0"></i>
+          <span id="uncompletedFilterText"></span>
+        </div>
+        <button onclick="resetMatrixFilters()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-800 whitespace-nowrap">
+          恢復顯示全部
+        </button>
+      </div>
+
+      <!-- 課程 × 學員 完成矩陣主表 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="matrix-container">
+          <table class="w-full border-collapse text-left">
+            <thead class="sticky-header">
+              <tr id="matrixTableHeadRow">
+                <!-- 由 JS 動態產生表頭 -->
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- 由 JS 動態產生課程列 -->
+            </tbody>
+          </table>
+        </div>
+        <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <span>💡 操作提示：直接點擊表格中的格子即可「登記/取消完課」；點擊格子右下角 <span class="font-semibold text-slate-700">備註圖示</span> 可記錄該生當次提問與學習狀況。</span>
+          <span id="matrixCountFooter" class="font-mono"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 學員個別檔案與學習備註 ==================== -->
+    <section id="view-student" class="hidden fade-in space-y-4">
+      <!-- 學員選擇列 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0" id="studentSelectorPills">
+          <!-- 由 JS 動態產生學員切換按鈕 -->
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button onclick="copyStudentSummaryReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealmed-600 hover:bg-tealmed-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+            <span>複製該生完課摘要 (貼入 E-portfolio)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 單一學員詳細學習儀表板 -->
+      <div id="studentPortfolioContent">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 老師的課程備忘錄 (PPT修訂) ==================== -->
+    <section id="view-teacher" class="hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="presentation" class="w-5 h-5 text-medical-600"></i>
+            老師的教學備忘錄與投影片 (PPT) 修訂清單
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            記錄每次上課後發現需要更新的教材內容（如：新年度疫苗政策、最新指引、補充文獻或案例），系統會自動即時儲存。
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-medium text-amber-900 cursor-pointer select-none">
+            <input type="checkbox" id="filterTeacherTodoOnly" onchange="renderTeacherNotes()" class="rounded text-amber-600 focus:ring-amber-500" />
+            <span>僅顯示標記「待修改 PPT」</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="teacherNotesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 由 JS 動態渲染 20 堂課的老師備忘錄卡片 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: 單堂學員學習紀錄與備註編輯視窗 ==================== -->
+  <div id="cellDetailModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <span id="modalCellTopicCode" class="text-xs font-mono font-bold text-medical-600"></span>
+          <h3 id="modalCellTitle" class="text-base font-bold text-slate-800">課程名稱</h3>
+        </div>
+        <button onclick="closeCellModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- 學員資訊卡 -->
+        <div class="flex items-center justify-between p-3 rounded-xl bg-medical-50/60 border border-medical-100">
+          <div class="flex items-center gap-2.5">
+            <span id="modalCellStudentCode" class="code-badge text-medical-700 bg-white">G</span>
+            <div>
+              <div id="modalCellStudentName" class="font-bold text-slate-800 text-sm">王貫宇</div>
+              <div id="modalCellStudentRole" class="text-xs text-slate-500">R2</div>
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="modalCellCompletedCheck" onchange="toggleModalDateInput()" class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-sm font-bold text-slate-700">已完成此課程</span>
+          </label>
+        </div>
+
+        <!-- 完課日期 -->
+        <div id="modalCellDateGroup">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">上課 / 完成日期</label>
+          <input type="date" id="modalCellDateInput" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:ring-2 focus:ring-medical-500 outline-none" />
+        </div>
+
+        <!-- 學員該次上課學習備註 -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center justify-between">
+            <span>該次上課學習備註（學習狀況、臨床提問、討論表現）</span>
+            <span class="text-[11px] text-slate-400">可單獨留存備註</span>
+          </label>
+          <textarea id="modalCellNoteInput" rows="4" placeholder="例如：對抗生素穿透血腦屏障機轉提問深入；需再複習 Hib 與 PCV13 補種時程..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-medical-500 outline-none resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button onclick="closeCellModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-xl transition">取消</button>
+        <button onclick="saveCellModal()" class="px-4 py-2 text-sm font-semibold text-white bg-medical-600 hover:bg-medical-700 rounded-xl shadow-sm transition">儲存紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: 學員名單與課程管理視窗 ==================== -->
+  <div id="manageModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings-2" class="w-5 h-5 text-medical-600"></i>
+          <h3 class="text-base font-bold text-slate-800">團隊成員與核心課程管理</h3>
+        </div>
+        <button onclick="closeManageModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- 管理分頁切換 -->
+      <div class="px-5 pt-3 border-b border-slate-200 flex gap-4 bg-white">
+        <button id="manageTabStudents" onclick="switchManageTab('students')" class="pb-2.5 text-sm font-bold border-b-2 border-medical-600 text-medical-600">
+          學員名單管理（增減成員）
+        </button>
+        <button id="manageTabTopics" onclick="switchManageTab('topics')" class="pb-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+          課程主題管理（新增/編輯）
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-5">
+        <!-- 子頁籤 A: 學員名單管理 -->
+        <div id="manageStudentsSection" class="space-y-5">
+          <div class="bg-medical-50/70 border border-medical-200 rounded-xl p-3.5 text-xs text-medical-900 flex items-start gap-2.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-medical-600 flex-shrink-0 mt-0.5"></i>
+            <div>
+              <span class="font-bold">資料隔離保護機制：</span>每位學員皆使用獨立系統識別碼儲存紀錄。新增或移除/封存任何離隊學員，<strong>完全不會影響</strong>其他仍在團隊中成員先前已記錄的上課日期與學習備註。
+            </div>
+          </div>
+
+          <!-- 新增學員表單 -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">新增住院醫師 / PGY / 實習醫學生</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-slate-500 mb-1">代碼 (1字)</label>
+                <input type="text" id="newStudentCode" maxlength="2" placeholder="如 A" class="w-full px-3 py-2 text-sm text-center font-bold uppercase bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-medical-500 outline-none" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs text-slate-500 mb-1">級職</label>
+                <select id="newStudentRole" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-medical-500 outline-none">
+                  <option value="R3">R3</option>
+                  <option value="R2">R2</option>
+                  <option value="R1" selected>R1</option>
+                  <option value="PGY2">PGY2</option>
+                  <option value="PGY1">PGY1</option>
+                  <option value="Clerk">Clerk</option>
+                  <option value="Fellow">Fellow</option>
+                </select>
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-xs text-slate-500 mb-1">學員姓名</label>
+                <input type="text" id="newStudentName" placeholder="輸入姓名" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-medical-500 outline-none" />
+              </div>
+              <div class="sm:col-span-3 flex items-end">
+                <button onclick="addNewStudent()" class="w-full py-2 px-3 bg-medical-600 hover:bg-medical-700 text-white text-sm font-semibold rounded-lg transition">
+                  + 加入名單
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 現有學員清單 -->
+          <div>
+            <h4 class="text-xs font-bold text-slate-600 mb-2">目前在隊學員名單</h4>
+            <div id="manageActiveStudentsList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+              <!-- 動態產生 -->
+            </div>
+          </div>
+
+          <!-- 已封存（歷史離隊）學員清單 -->
+          <div id="archivedStudentsContainer" class="hidden">
+            <h4 class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1.5">
+              <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+              已封存 / 結訓離隊成員（保留歷史紀錄，可隨時恢復顯示）
+            </h4>
+            <div id="manageArchivedStudentsList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+              <!-- 動態產生 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 子頁籤 B: 課程主題管理 -->
+        <div id="manageTopicsSection" class="hidden space-y-4">
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">新增核心課程主題</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-4">
+                <label class="block text-xs text-slate-500 mb-1">模組分類</label>
+                <select id="newTopicCategory" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg outline-none">
+                  <option value="疫苗預防">疫苗預防</option>
+                  <option value="泌尿與五官">泌尿與五官</option>
+                  <option value="呼吸道感染">呼吸道感染</option>
+                  <option value="腸病毒與新生兒">腸病毒與新生兒</option>
+                  <option value="皮疹與皮膚感染">皮疹與皮膚感染</option>
+                  <option value="法傳與性傳染病">法傳與性傳染病</option>
+                  <option value="其他專題">其他專題</option>
+                </select>
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-xs text-slate-500 mb-1">課程主題名稱</label>
+                <input type="text" id="newTopicTitle" placeholder="例如：抗黴菌藥物臨床應用" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg outline-none" />
+              </div>
+              <div class="sm:col-span-3 flex items-end">
+                <button onclick="addNewTopic()" class="w-full py-2 px-3 bg-tealmed-600 hover:bg-tealmed-700 text-white text-sm font-semibold rounded-lg transition">
+                  + 新增課程
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="manageTopicsList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-72 overflow-y-auto">
+            <!-- 動態產生 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeManageModal()" class="px-4 py-2 text-sm font-semibold bg-slate-800 text-white rounded-xl hover:bg-slate-700 transition">完成並返回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: 跨裝置備份與還原視窗 ==================== -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="database-backup" class="w-5 h-5 text-medical-600"></i>
+          <h3 class="text-base font-bold text-slate-800">資料備份與跨裝置同步</h3>
+        </div>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <p class="text-slate-600 leading-relaxed">
+          所有紀錄預設會自動儲存在您目前瀏覽器的本機儲存空間 (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">localStorage</code>)。若您需要<strong>更換門診/病房電腦</strong>，或擔心瀏覽器清除快取，請使用下方功能下載備份檔。
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="exportJSONBackup()" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border-2 border-medical-200 bg-medical-50/50 hover:bg-medical-100/70 text-medical-800 transition">
+            <i data-lucide="download" class="w-6 h-6 text-medical-600"></i>
+            <span class="font-bold">下載 JSON 完整備份檔</span>
+            <span class="text-xs text-medical-600">含所有學員進度與老師備忘錄</span>
+          </button>
+
+          <label class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-tealmed-500 bg-slate-50 hover:bg-tealmed-50/40 text-slate-700 cursor-pointer transition">
+            <i data-lucide="upload" class="w-6 h-6 text-tealmed-600"></i>
+            <span class="font-bold">匯入還原備份檔 (.json)</span>
+            <span class="text-xs text-slate-500">選取先前下載的備份檔接續使用</span>
+            <input type="file" id="importJsonInput" accept=".json" onchange="importJSONBackup(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-xs text-slate-400">需要重新開始或還原出廠預設名單？</span>
+          <button onclick="confirmResetDefaultData()" class="text-xs font-semibold text-rose-600 hover:underline">
+            重置為初始預設資料
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 確認對話框 (取代原生 confirm) ==================== -->
+  <div id="customConfirmModal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirmTitle" class="font-bold text-slate-800 text-base">確認操作</h4>
+          <p id="confirmMessage" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirmCancelBtn" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+        <button id="confirmOkBtn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知提示氣泡 -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 初始預設資料結構 (依據圖片與您提供的 20 項兒感核心課程主題)
+    // =========================================================================
+    const STORAGE_KEY = 'ped_id_core_curriculum_v1';
+
+    const DEFAULT_DATA = {
+      version: 1,
+      lastUpdated: new Date().toISOString(),
+      students: [
+        { id: 'stu_g_wang', code: 'G', role: 'R2', name: '王貫宇', active: true },
+        { id: 'stu_b_tsai', code: 'B', role: 'R1', name: '蔡秉勳', active: true },
+        { id: 'stu_h_chen', code: 'H', role: 'PGY2', name: '陳泓瑞', active: true },
+        { id: 'stu_j_chu', code: 'J', role: 'PGY2', name: '朱子賢', active: true }
+      ],
+      topics: [
+        { id: 'top_01', order: 1, category: '疫苗預防', title: '常規疫苗(上)' },
+        { id: 'top_02', order: 2, category: '疫苗預防', title: '常規疫苗(下)' },
+        { id: 'top_03', order: 3, category: '疫苗預防', title: '自費疫苗' },
+        { id: 'top_04', order: 4, category: '泌尿與五官', title: 'UTI與VUR' },
+        { id: 'top_05', order: 5, category: '泌尿與五官', title: 'AOM與OME' },
+        { id: 'top_06', order: 6, category: '泌尿與五官', title: 'Sinusitis' },
+        { id: 'top_07', order: 7, category: '呼吸道感染', title: '急性咽喉炎' },
+        { id: 'top_08', order: 8, category: '呼吸道感染', title: 'Croup+下呼吸道感染' },
+        { id: 'top_09', order: 9, category: '呼吸道感染', title: 'CAP常見細菌' },
+        { id: 'top_10', order: 10, category: '腸病毒與新生兒', title: '腸病毒' },
+        { id: 'top_11', order: 11, category: '腸病毒與新生兒', title: '新生兒腸病毒' },
+        { id: 'top_12', order: 12, category: '腸病毒與新生兒', title: '先天性感染' },
+        { id: 'top_13', order: 13, category: '腸病毒與新生兒', title: '新生兒敗血症與GBS感染' },
+        { id: 'top_14', order: 14, category: '皮疹與皮膚感染', title: '皮疹(1)KD, MIS-C等' },
+        { id: 'top_15', order: 15, category: '皮疹與皮膚感染', title: '皮疹(2)水痘,麻疹等' },
+        { id: 'top_16', order: 16, category: '皮疹與皮膚感染', title: '細菌的皮膚感染' },
+        { id: 'top_17', order: 17, category: '法傳與性傳染病', title: '法定傳染病(1)' },
+        { id: 'top_18', order: 18, category: '法傳與性傳染病', title: '法定傳染病(2)' },
+        { id: 'top_19', order: 19, category: '法傳與性傳染病', title: 'STD(1)AIDS,梅毒' },
+        { id: 'top_20', order: 20, category: '法傳與性傳染病', title: 'STD(2)PID,淋病等' }
+      ],
+      // records 結構: { [studentId]: { [topicId]: { completed: boolean, date: 'YYYY-MM-DD', note: string } } }
+      records: {},
+      // teacherNotes 結構: { [topicId]: { content: string, todo: boolean, updatedAt: 'YYYY-MM-DD' } }
+      teacherNotes: {}
+    };
+
+    // 分類標籤配色映射
+    const CATEGORY_COLORS = {
+      '疫苗預防': 'bg-sky-50 text-sky-700 border-sky-200',
+      '泌尿與五官': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      '呼吸道感染': 'bg-teal-50 text-teal-700 border-teal-200',
+      '腸病毒與新生兒': 'bg-rose-50 text-rose-700 border-rose-200',
+      '皮疹與皮膚感染': 'bg-amber-50 text-amber-700 border-amber-200',
+      '法傳與性傳染病': 'bg-purple-50 text-purple-700 border-purple-200',
+      '其他專題': 'bg-slate-100 text-slate-700 border-slate-200'
+    };
+
+    // 級職徽章配色
+    const ROLE_COLORS = {
+      'R3': 'bg-purple-100 text-purple-800',
+      'R2': 'bg-blue-100 text-blue-800',
+      'R1': 'bg-cyan-100 text-cyan-800',
+      'PGY2': 'bg-emerald-100 text-emerald-800',
+      'PGY1': 'bg-teal-100 text-teal-800',
+      'Clerk': 'bg-amber-100 text-amber-800',
+      'Fellow': 'bg-indigo-100 text-indigo-800'
+    };
+
+    // 全域應用程式狀態
+    let appState = null;
+    let currentTab = 'matrix';
+    let selectedPortfolioStudentId = null;
+    let quickSelectedStudentIds = new Set();
+    let activeCellModalContext = null; // { studentId, topicId }
+
+    // =========================================================================
+    // 2. 初始化與本機持久化儲存 (localStorage)
+    // =========================================================================
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // 確保必要欄位存在
+          appState = {
+            ...DEFAULT_DATA,
+            ...parsed,
+            records: parsed.records || {},
+            teacherNotes: parsed.teacherNotes || {}
+          };
+        } else {
+          appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          saveState(false);
+        }
+      } catch (e) {
+        console.error('讀取 localStorage 失敗，使用預設資料', e);
+        appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveState(showIndicator = true) {
+      try {
+        appState.lastUpdated = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (showIndicator) {
+          const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const indicator = document.getElementById('saveStatusIndicator');
+          if (indicator) {
+            indicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> 已自動儲存 (${timeStr})`;
+          }
+        }
+        updateHeaderSummary();
+      } catch (e) {
+        showToast('儲存失敗：瀏覽器儲存空間可能已滿，請立即匯出 JSON 備份！', 'error');
+      }
+    }
+
+    function getStudentRecord(studentId, topicId) {
+      if (!appState.records[studentId]) return { completed: false, date: '', note: '' };
+      return appState.records[studentId][topicId] || { completed: false, date: '', note: '' };
+    }
+
+    function setStudentRecord(studentId, topicId, data) {
+      if (!appState.records[studentId]) {
+        appState.records[studentId] = {};
+      }
+      appState.records[studentId][topicId] = {
+        completed: Boolean(data.completed),
+        date: data.date || '',
+        note: data.note || ''
+      };
+      saveState();
+    }
+
+    // =========================================================================
+    // 3. UI 渲染與核心互動邏輯
+    // =========================================================================
+    function initApp() {
+      loadState();
+      document.getElementById('quickDateInput').value = getTodayISO();
+
+      // 預設快速點名全選目前在隊學員
+      const activeStudents = appState.students.filter(s => s.active);
+      activeStudents.forEach(s => quickSelectedStudentIds.add(s.id));
+      if (activeStudents.length > 0) {
+        selectedPortfolioStudentId = activeStudents[0].id;
+      }
+
+      refreshAllViews();
+      lucide.createIcons();
+    }
+
+    function refreshAllViews() {
+      updateHeaderSummary();
+      renderQuickToolbar();
+      renderFilterDropdowns();
+      renderMatrix();
+      renderStudentPortfolio();
+      renderTeacherNotes();
+      lucide.createIcons();
+    }
+
+    function updateHeaderSummary() {
+      const activeStudents = appState.students.filter(s => s.active);
+      const totalTopics = appState.topics.length;
+      document.getElementById('headerSummaryText').textContent =
+        `在隊學員 ${activeStudents.length} 位 ・ 核心主題 ${totalTopics} 堂`;
+
+      // 更新老師待修改 PPT 數量徽章
+      const todoCount = appState.topics.filter(t => appState.teacherNotes[t.id]?.todo).length;
+      const badge = document.getElementById('teacherTodoBadge');
+      if (todoCount > 0) {
+        badge.textContent = todoCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['matrix', 'student', 'teacher'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.classList.add('bg-medical-600', 'text-white', 'shadow-xs');
+          btnEl.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.classList.remove('bg-medical-600', 'text-white', 'shadow-xs');
+          btnEl.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+
+      if (tabName === 'student') renderStudentPortfolio();
+      if (tabName === 'teacher') renderTeacherNotes();
+      lucide.createIcons();
+    }
+
+    // --- 渲染今日授課快捷工具列 ---
+    function renderQuickToolbar() {
+      const topicSelect = document.getElementById('quickTopicSelect');
+      const prevVal = topicSelect.value;
+      topicSelect.innerHTML = appState.topics.map(t =>
+        `<option value="${t.id}">${String(t.order).padStart(2, '0')}. ${escapeHTML(t.title)} (${escapeHTML(t.category)})</option>`
+      ).join('');
+      if (prevVal && appState.topics.some(t => t.id === prevVal)) {
+        topicSelect.value = prevVal;
+      }
+
+      const activeStudents = appState.students.filter(s => s.active);
+      const container = document.getElementById('quickAttendeesList');
+      if (activeStudents.length === 0) {
+        container.innerHTML = `<span class="text-xs text-slate-400">尚無在隊學員，請先於右上角新增</span>`;
+        return;
+      }
+
+      container.innerHTML = activeStudents.map(s => {
+        const isChecked = quickSelectedStudentIds.has(s.id);
+        return `
+          <button type="button" onclick="toggleQuickAttendee('${s.id}')"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition select-none
+            ${isChecked
+              ? 'bg-medical-600 text-white border-medical-600 shadow-2xs'
+              : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+            <span class="font-bold">${escapeHTML(s.code)}</span>
+            <span>${escapeHTML(s.name)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleQuickAttendee(studentId) {
+      if (quickSelectedStudentIds.has(studentId)) {
+        quickSelectedStudentIds.delete(studentId);
+      } else {
+        quickSelectedStudentIds.add(studentId);
+      }
+      renderQuickToolbar();
+    }
+
+    function toggleAllQuickAttendees() {
+      const activeStudents = appState.students.filter(s => s.active);
+      if (quickSelectedStudentIds.size === activeStudents.length) {
+        quickSelectedStudentIds.clear();
+      } else {
+        activeStudents.forEach(s => quickSelectedStudentIds.add(s.id));
+      }
+      renderQuickToolbar();
+    }
+
+    function batchMarkComplete() {
+      const topicId = document.getElementById('quickTopicSelect').value;
+      const dateVal = document.getElementById('quickDateInput').value || getTodayISO();
+      const topic = appState.topics.find(t => t.id === topicId);
+
+      if (!topic) return;
+      if (quickSelectedStudentIds.size === 0) {
+        showToast('請至少勾選一位今日出席的學員！', 'warning');
+        return;
+      }
+
+      let updatedCount = 0;
+      quickSelectedStudentIds.forEach(stuId => {
+        const existing = getStudentRecord(stuId, topicId);
+        setStudentRecord(stuId, topicId, {
+          completed: true,
+          date: dateVal,
+          note: existing.note || ''
+        });
+        updatedCount++;
+      });
+
+      renderMatrix();
+      showToast(`已為 ${updatedCount} 位學員登記【${topic.title}】完課 (${dateVal})`, 'success');
+    }
+
+    // --- 渲染篩選下拉選單 ---
+    function renderFilterDropdowns() {
+      const filterSelect = document.getElementById('filterUncompletedStudent');
+      const currentFilter = filterSelect.value;
+      const activeStudents = appState.students.filter(s => s.active);
+
+      filterSelect.innerHTML = `<option value="ALL">顯示全部 ${appState.topics.length} 堂主題</option>` +
+        activeStudents.map(s => {
+          const doneCount = appState.topics.filter(t => getStudentRecord(s.id, t.id).completed).length;
+          const remainCount = appState.topics.length - doneCount;
+          return `<option value="${s.id}">🔍 ${escapeHTML(s.role)} ${escapeHTML(s.name)}（尚缺 ${remainCount} 堂）</option>`;
+        }).join('');
+
+      if (currentFilter === 'ALL' || activeStudents.some(s => s.id === currentFilter)) {
+        filterSelect.value = currentFilter;
+      } else {
+        filterSelect.value = 'ALL';
+      }
+    }
+
+    function resetMatrixFilters() {
+      document.getElementById('filterUncompletedStudent').value = 'ALL';
+      document.getElementById('matrixSearchInput').value = '';
+      document.getElementById('filterIncompleteAny').checked = false;
+      renderMatrix();
+    }
+
+    // --- 渲染核心【課程 × 學員】矩陣總表 ---
+    function renderMatrix() {
+      const activeStudents = appState.students.filter(s => s.active);
+      const filterStudentId = document.getElementById('filterUncompletedStudent').value;
+      const searchKeyword = document.getElementById('matrixSearchInput').value.trim().toLowerCase();
+      const onlyIncompleteAny = document.getElementById('filterIncompleteAny').checked;
+
+      // 1. 產生表頭
+      const theadRow = document.getElementById('matrixTableHeadRow');
+      let headHTML = `
+        <th class="sticky-col py-3.5 px-4 min-w-[240px] sm:min-w-[290px] text-xs font-bold text-slate-600 uppercase tracking-wider">
+          <div class="flex items-center justify-between">
+            <span>核心課程主題 (${appState.topics.length})</span>
+            <span class="text-[11px] font-normal text-slate-400">完成率 / 備忘</span>
+          </div>
+        </th>
+      `;
+
+      activeStudents.forEach(stu => {
+        const completedCount = appState.topics.filter(t => getStudentRecord(stu.id, t.id).completed).length;
+        const total = appState.topics.length;
+        const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+        const isHighlighted = filterStudentId === stu.id;
+        const roleBadgeClass = ROLE_COLORS[stu.role] || 'bg-slate-100 text-slate-700';
+
+        headHTML += `
+          <th class="py-3 px-3 min-w-[135px] text-center border-l border-slate-200/80 ${isHighlighted ? 'bg-amber-50/90' : ''}">
+            <div class="flex flex-col items-center gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="code-badge text-medical-700 bg-white">${escapeHTML(stu.code)}</span>
+                <span class="px-1.5 py-0.5 text-[11px] font-bold rounded ${roleBadgeClass}">${escapeHTML(stu.role)}</span>
+                <button onclick="jumpToStudentPortfolio('${stu.id}')" class="font-bold text-slate-800 hover:text-medical-600 text-sm transition" title="點擊查看 ${escapeHTML(stu.name)} 的詳細學習檔案">
+                  ${escapeHTML(stu.name)}
+                </button>
+              </div>
+              <div class="w-full max-w-[105px] mt-1">
+                <div class="flex justify-between text-[11px] font-mono text-slate-500 mb-0.5">
+                  <span>${completedCount}/${total}</span>
+                  <span class="font-semibold ${pct === 100 ? 'text-emerald-600' : 'text-medical-700'}">${pct}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-medical-600'} transition-all duration-300" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            </div>
+          </th>
+        `;
+      });
+
+      theadRow.innerHTML = headHTML;
+
+      // 2. 過濾課程列
+      const filteredTopics = appState.topics.filter(topic => {
+        // 篩選特定學員「還沒上過的課」
+        if (filterStudentId !== 'ALL') {
+          const rec = getStudentRecord(filterStudentId, topic.id);
+          if (rec.completed) return false;
+        }
+        // 關鍵字搜尋
+        if (searchKeyword) {
+          const matchTitle = topic.title.toLowerCase().includes(searchKeyword);
+          const matchCat = topic.category.toLowerCase().includes(searchKeyword);
+          const matchNum = String(topic.order).padStart(2, '0').includes(searchKeyword);
+          if (!matchTitle && !matchCat && !matchNum) return false;
+        }
+        // 僅顯示尚有在隊學員未完課的主題
+        if (onlyIncompleteAny && activeStudents.length > 0) {
+          const allDone = activeStudents.every(s => getStudentRecord(s.id, topic.id).completed);
+          if (allDone) return false;
+        }
+        return true;
+      });
+
+      // 更新提示橫幅
+      const banner = document.getElementById('uncompletedFilterBanner');
+      if (filterStudentId !== 'ALL') {
+        const targetStu = activeStudents.find(s => s.id === filterStudentId);
+        if (targetStu) {
+          banner.classList.remove('hidden');
+          document.getElementById('uncompletedFilterText').innerHTML =
+            `目前僅顯示 <strong>${escapeHTML(targetStu.role)} ${escapeHTML(targetStu.name)}</strong> 尚未完成的課程（共 <strong>${filteredTopics.length}</strong> 堂未上）。直接點擊他的格子即可補登完課！`;
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // 3. 產生表格內容列
+      const tbody = document.getElementById('matrixTableBody');
+      if (filteredTopics.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${activeStudents.length + 1}" class="py-12 text-center text-slate-500">
+              <div class="flex flex-col items-center gap-2">
+                <i data-lucide="check-circle" class="w-8 h-8 text-emerald-500"></i>
+                <p class="font-semibold text-slate-700">太棒了！沒有符合篩選條件的未完成課程。</p>
+                <button onclick="resetMatrixFilters()" class="text-xs text-medical-600 hover:underline font-medium">顯示全部課程</button>
+              </div>
+            </td>
+          </tr>
+        `;
+        document.getElementById('matrixCountFooter').textContent = `顯示 0 / ${appState.topics.length} 堂課程`;
+        lucide.createIcons();
+        return;
+      }
+
+      tbody.innerHTML = filteredTopics.map(topic => {
+        const catClass = CATEGORY_COLORS[topic.category] || CATEGORY_COLORS['其他專題'];
+        const completedStudentsCount = activeStudents.filter(s => getStudentRecord(s.id, topic.id).completed).length;
+        const teacherNoteObj = appState.teacherNotes[topic.id];
+        const hasTeacherNote = teacherNoteObj && (teacherNoteObj.content?.trim() || teacherNoteObj.todo);
+
+        let rowCellsHTML = `
+          <td class="sticky-col py-3 px-4 border-r border-slate-100">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono text-xs font-bold text-slate-400">${String(topic.order).padStart(2, '0')}</span>
+                  <span class="font-bold text-slate-800 text-sm">${escapeHTML(topic.title)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-block px-2 py-0.5 text-[11px] font-medium rounded-md border ${catClass}">
+                    ${escapeHTML(topic.category)}
+                  </span>
+                  <span class="text-[11px] text-slate-400 font-mono">
+                    ${completedStudentsCount}/${activeStudents.length}人完課
+                  </span>
+                </div>
+              </div>
+              <!-- 老師備忘錄快捷圖示 -->
+              <button onclick="jumpToTeacherNote('${topic.id}')"
+                class="p-1.5 rounded-lg transition flex-shrink-0 ${hasTeacherNote ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100'}"
+                title="${hasTeacherNote ? '查看/編輯老師備忘錄' : '新增老師教材備忘錄'}">
+                <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>
+        `;
+
+        activeStudents.forEach(stu => {
+          const rec = getStudentRecord(stu.id, topic.id);
+          const hasNote = rec.note && rec.note.trim().length > 0;
+          const isTargetCol = filterStudentId === stu.id;
+
+          rowCellsHTML += `
+            <td class="p-2 text-center border-l border-slate-100 align-middle ${isTargetCol ? 'bg-amber-50/40' : ''}">
+              <div class="relative group flex items-center justify-center">
+                <!-- 主點擊區：切換完課狀態 -->
+                <button type="button" onclick="quickToggleCell('${stu.id}', '${topic.id}')"
+                  class="w-full py-2 px-2 rounded-xl border transition-all flex flex-col items-center justify-center gap-0.5 min-h-[52px]
+                  ${rec.completed
+                    ? 'bg-emerald-50/90 border-emerald-300 text-emerald-800 hover:bg-emerald-100 shadow-2xs'
+                    : 'bg-slate-50/60 border-dashed border-slate-200 text-slate-400 hover:border-medical-400 hover:bg-medical-50/40 hover:text-medical-600'}">
+                  ${rec.completed
+                    ? `<div class="flex items-center gap-1 font-bold text-xs text-emerald-700">
+                         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                         <span>已完課</span>
+                       </div>
+                       <span class="font-mono text-[11px] text-emerald-700/90">${escapeHTML(rec.date || '已登記')}</span>`
+                    : `<span class="text-xs font-medium">點擊登記</span>`
+                  }
+                </button>
+
+                <!-- 右上角學習備註編輯按鈕 -->
+                <button type="button" onclick="openCellModal('${stu.id}', '${topic.id}')"
+                  class="absolute -top-1.5 -right-1.5 p-1 rounded-lg border shadow-2xs transition
+                  ${hasNote
+                    ? 'bg-amber-400 border-amber-500 text-white opacity-100'
+                    : 'bg-white border-slate-200 text-slate-400 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 hover:text-medical-600 hover:border-medical-300'}"
+                  title="${hasNote ? '學習備註：' + escapeHTML(rec.note) : '編輯日期或新增學習備註'}">
+                  <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          `;
+        });
+
+        return `<tr class="hover:bg-slate-50/80 transition-colors">${rowCellsHTML}</tr>`;
+      }).join('');
+
+      document.getElementById('matrixCountFooter').textContent = `顯示 ${filteredTopics.length} / ${appState.topics.length} 堂課程`;
+      renderFilterDropdowns();
+      lucide.createIcons();
+    }
+
+    // 點擊矩陣格子直接切換完課狀態
+    function quickToggleCell(studentId, topicId) {
+      const existing = getStudentRecord(studentId, topicId);
+      const selectedDate = document.getElementById('quickDateInput').value || getTodayISO();
+
+      if (!existing.completed) {
+        setStudentRecord(studentId, topicId, {
+          completed: true,
+          date: selectedDate,
+          note: existing.note || ''
+        });
+        const stu = appState.students.find(s => s.id === studentId);
+        const top = appState.topics.find(t => t.id === topicId);
+        showToast(`已登記：${stu?.name} 完成【${top?.title}】(${selectedDate})`, 'success');
+      } else {
+        // 若已有完課，點擊取消完課（但保留備註）
+        setStudentRecord(studentId, topicId, {
+          completed: false,
+          date: '',
+          note: existing.note || ''
+        });
+        showToast('已取消該堂完課標記', 'info');
+      }
+      renderMatrix();
+    }
+
+    // --- 單格詳細設定 & 學習備註 Modal ---
+    function openCellModal(studentId, topicId) {
+      const student = appState.students.find(s => s.id === studentId);
+      const topic = appState.topics.find(t => t.id === topicId);
+      if (!student || !topic) return;
+
+      activeCellModalContext = { studentId, topicId };
+      const rec = getStudentRecord(studentId, topicId);
+      const defaultDate = document.getElementById('quickDateInput').value || getTodayISO();
+
+      document.getElementById('modalCellTopicCode').textContent = `TOPIC ${String(topic.order).padStart(2, '0')} ・ ${topic.category}`;
+      document.getElementById('modalCellTitle').textContent = topic.title;
+      document.getElementById('modalCellStudentCode').textContent = student.code;
+      document.getElementById('modalCellStudentName').textContent = student.name;
+      document.getElementById('modalCellStudentRole').textContent = student.role;
+
+      const checkEl = document.getElementById('modalCellCompletedCheck');
+      const dateEl = document.getElementById('modalCellDateInput');
+      checkEl.checked = rec.completed;
+      dateEl.value = rec.date || defaultDate;
+      document.getElementById('modalCellNoteInput').value = rec.note || '';
+
+      toggleModalDateInput();
+      document.getElementById('cellDetailModal').classList.remove('hidden');
+    }
+
+    function toggleModalDateInput() {
+      const isChecked = document.getElementById('modalCellCompletedCheck').checked;
+      const dateGroup = document.getElementById('modalCellDateGroup');
+      dateGroup.style.opacity = isChecked ? '1' : '0.45';
+    }
+
+    function closeCellModal() {
+      document.getElementById('cellDetailModal').classList.add('hidden');
+      activeCellModalContext = null;
+    }
+
+    function saveCellModal() {
+      if (!activeCellModalContext) return;
+      const { studentId, topicId } = activeCellModalContext;
+      const completed = document.getElementById('modalCellCompletedCheck').checked;
+      const dateVal = document.getElementById('modalCellDateInput').value || getTodayISO();
+      const noteVal = document.getElementById('modalCellNoteInput').value.trim();
+
+      setStudentRecord(studentId, topicId, {
+        completed,
+        date: completed ? dateVal : '',
+        note: noteVal
+      });
+
+      closeCellModal();
+      renderMatrix();
+      if (currentTab === 'student') renderStudentPortfolio();
+      showToast('已儲存學員課程紀錄與學習備註', 'success');
+    }
+
+    // =========================================================================
+    // 4. TAB 2: 個別學員學習檔案與備註 (Student Portfolio)
+    // =========================================================================
+    function jumpToStudentPortfolio(studentId) {
+      selectedPortfolioStudentId = studentId;
+      switchTab('student');
+    }
+
+    function renderStudentPortfolio() {
+      const activeStudents = appState.students.filter(s => s.active);
+      const pillsContainer = document.getElementById('studentSelectorPills');
+      const contentContainer = document.getElementById('studentPortfolioContent');
+
+      if (activeStudents.length === 0) {
+        pillsContainer.innerHTML = '';
+        contentContainer.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200">目前尚無在隊學員，請先新增學員。</div>`;
+        return;
+      }
+
+      if (!selectedPortfolioStudentId || !activeStudents.some(s => s.id === selectedPortfolioStudentId)) {
+        selectedPortfolioStudentId = activeStudents[0].id;
+      }
+
+      pillsContainer.innerHTML = activeStudents.map(s => {
+        const isSelected = s.id === selectedPortfolioStudentId;
+        const doneCount = appState.topics.filter(t => getStudentRecord(s.id, t.id).completed).length;
+        return `
+          <button onclick="selectedPortfolioStudentId='${s.id}'; renderStudentPortfolio();"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold border transition whitespace-nowrap
+            ${isSelected
+              ? 'bg-medical-600 text-white border-medical-600 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+            <span class="code-badge ${isSelected ? 'bg-white text-medical-700' : 'text-medical-700'}">${escapeHTML(s.code)}</span>
+            <span>${escapeHTML(s.role)} ${escapeHTML(s.name)}</span>
+            <span class="text-xs font-mono px-1.5 py-0.5 rounded ${isSelected ? 'bg-medical-700 text-medical-100' : 'bg-slate-200 text-slate-600'}">
+              ${doneCount}/${appState.topics.length}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      const student = activeStudents.find(s => s.id === selectedPortfolioStudentId);
+      const completedList = [];
+      const uncompletedList = [];
+
+      appState.topics.forEach(t => {
+        const rec = getStudentRecord(student.id, t.id);
+        if (rec.completed) {
+          completedList.push({ topic: t, record: rec });
+        } else {
+          uncompletedList.push({ topic: t, record: rec });
+        }
+      });
+
+      const pct = appState.topics.length > 0 ? Math.round((completedList.length / appState.topics.length) * 100) : 0;
+
+      contentContainer.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- 左欄：尚未完成課程 (方便一鍵補課) -->
+          <div class="lg:col-span-5 space-y-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-amber-600">PENDING TOPICS</span>
+                  <h3 class="text-base font-bold text-slate-800">尚未上過的課程 (${uncompletedList.length} 堂)</h3>
+                </div>
+                <div class="text-right">
+                  <div class="text-xl font-bold font-mono text-medical-600">${pct}%</div>
+                  <div class="text-[11px] text-slate-400">總完成率</div>
+                </div>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+                <div class="h-full bg-gradient-to-r from-medical-500 to-tealmed-500 transition-all" style="width: ${pct}%"></div>
+              </div>
+
+              ${uncompletedList.length === 0
+                ? `<div class="p-6 text-center bg-emerald-50 rounded-xl text-emerald-700 text-sm font-semibold">🎉 恭喜！${escapeHTML(student.name)} 已完成全部核心課程！</div>`
+                : `<div class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+                    ${uncompletedList.map(({ topic, record }) => `
+                      <div class="p-3 rounded-xl border border-slate-200 hover:border-medical-300 bg-slate-50/60 flex items-center justify-between gap-2">
+                        <div>
+                          <div class="text-sm font-bold text-slate-800">
+                            <span class="font-mono text-xs text-slate-400 mr-1">${String(topic.order).padStart(2, '0')}.</span>
+                            ${escapeHTML(topic.title)}
+                          </div>
+                          <span class="text-[11px] text-slate-500">${escapeHTML(topic.category)}</span>
+                          ${record.note ? `<p class="text-xs text-amber-700 mt-1 bg-amber-50 px-2 py-0.5 rounded">備註：${escapeHTML(record.note)}</p>` : ''}
+                        </div>
+                        <button onclick="markSingleTopicDoneFromPortfolio('${student.id}', '${topic.id}')"
+                          class="px-3 py-1.5 rounded-lg bg-medical-600 hover:bg-medical-700 text-white text-xs font-semibold whitespace-nowrap shadow-2xs transition">
+                          + 登記今日完課
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+
+          <!-- 右欄：已完成課程與個別學習備註即時編輯區 -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">COMPLETED & LEARNING NOTES</span>
+                  <h3 class="text-base font-bold text-slate-800">已完成課程與學習表現備註 (${completedList.length} 堂)</h3>
+                </div>
+                <span class="text-xs text-slate-400">輸入備註後自動儲存</span>
+              </div>
+
+              ${completedList.length === 0
+                ? `<div class="p-10 text-center text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">尚未有完課紀錄，可從左側「尚未上過的課程」一鍵登記。</div>`
+                : `<div class="space-y-3 max-h-[580px] overflow-y-auto pr-1">
+                    ${completedList.map(({ topic, record }) => `
+                      <div class="p-3.5 rounded-xl border border-emerald-200/80 bg-emerald-50/20 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-mono text-xs font-bold flex items-center justify-center">
+                              ${String(topic.order).padStart(2, '0')}
+                            </span>
+                            <span class="font-bold text-slate-800 text-sm">${escapeHTML(topic.title)}</span>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <input type="date" value="${escapeHTML(record.date)}"
+                              onchange="updatePortfolioRecordDate('${student.id}', '${topic.id}', this.value)"
+                              class="px-2 py-1 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-700" />
+                            <button onclick="openCellModal('${student.id}', '${topic.id}')" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-1" title="詳細設定或取消完課">
+                              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <textarea rows="2"
+                            onchange="updatePortfolioRecordNote('${student.id}', '${topic.id}', this.value)"
+                            placeholder="記錄 ${escapeHTML(student.name)} 在此堂課的學習狀況、臨床提問或表現..."
+                            class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-medical-500 outline-none resize-none">${escapeHTML(record.note || '')}</textarea>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function markSingleTopicDoneFromPortfolio(studentId, topicId) {
+      const today = document.getElementById('quickDateInput').value || getTodayISO();
+      const existing = getStudentRecord(studentId, topicId);
+      setStudentRecord(studentId, topicId, {
+        completed: true,
+        date: today,
+        note: existing.note || ''
+      });
+      renderStudentPortfolio();
+      renderMatrix();
+      showToast(`已登記今日完課 (${today})`, 'success');
+    }
+
+    function updatePortfolioRecordDate(studentId, topicId, newDate) {
+      const existing = getStudentRecord(studentId, topicId);
+      setStudentRecord(studentId, topicId, { ...existing, date: newDate });
+      renderMatrix();
+      showToast('已更新上課日期', 'success');
+    }
+
+    function updatePortfolioRecordNote(studentId, topicId, newNote) {
+      const existing = getStudentRecord(studentId, topicId);
+      setStudentRecord(studentId, topicId, { ...existing, note: newNote.trim() });
+      renderMatrix();
+      showToast('已儲存學習備註', 'success');
+    }
+
+    function copyStudentSummaryReport() {
+      const student = appState.students.find(s => s.id === selectedPortfolioStudentId);
+      if (!student) return;
+
+      const completed = [];
+      const uncompleted = [];
+      appState.topics.forEach(t => {
+        const rec = getStudentRecord(student.id, t.id);
+        if (rec.completed) completed.push({ t, rec });
+        else uncompleted.push(t);
+      });
+
+      let text = `【兒感核心課程｜臨床教學完成紀錄摘要】\n`;
+      text += `學員：${student.role} ${student.name} (代碼 ${student.code})\n`;
+      text += `完成進度：${completed.length} / ${appState.topics.length} 堂 (${Math.round((completed.length / appState.topics.length) * 100)}%)\n`;
+      text += `製表日期：${getTodayISO()}\n\n`;
+
+      text += `✅ 已完成課程 (${completed.length} 堂)：\n`;
+      if (completed.length === 0) {
+        text += `  (尚無紀錄)\n`;
+      } else {
+        completed.forEach(({ t, rec }) => {
+          text += `  - [${rec.date}] ${String(t.order).padStart(2, '0')}. ${t.title}`;
+          if (rec.note) text += ` ｜ 學習備註：${rec.note}`;
+          text += `\n`;
+        });
+      }
+
+      text += `\n⏳ 尚未完成課程 (${uncompleted.length} 堂)：\n`;
+      if (uncompleted.length === 0) {
+        text += `  (已全數完成)\n`;
+      } else {
+        uncompleted.forEach(t => {
+          text += `  - ${String(t.order).padStart(2, '0')}. ${t.title}\n`;
+        });
+      }
+
+      copyTextToClipboard(text);
+      showToast(`已複製【${student.role} ${student.name}】的完課摘要至剪貼簿！`, 'success');
+    }
+
+    // =========================================================================
+    // 5. TAB 3: 老師的課程備忘錄 (PPT 修訂)
+    // =========================================================================
+    function jumpToTeacherNote(topicId) {
+      switchTab('teacher');
+      setTimeout(() => {
+        const card = document.getElementById(`teacher-card-${topicId}`);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('ring-2', 'ring-amber-400');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400'), 1800);
+        }
+      }, 80);
+    }
+
+    function renderTeacherNotes() {
+      const onlyTodo = document.getElementById('filterTeacherTodoOnly').checked;
+      const grid = document.getElementById('teacherNotesGrid');
+
+      const topicsToShow = appState.topics.filter(t => {
+        if (!onlyTodo) return true;
+        return Boolean(appState.teacherNotes[t.id]?.todo);
+      });
+
+      if (topicsToShow.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+            目前沒有標記為「待修改 PPT」的課程備忘錄。
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = topicsToShow.map(topic => {
+        const noteObj = appState.teacherNotes[topic.id] || { content: '', todo: false, updatedAt: '' };
+        const catClass = CATEGORY_COLORS[topic.category] || CATEGORY_COLORS['其他專題'];
+
+        return `
+          <div id="teacher-card-${topic.id}" class="bg-white rounded-2xl border ${noteObj.todo ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200'} p-4 shadow-sm flex flex-col justify-between gap-3 transition-all">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${String(topic.order).padStart(2, '0')}</span>
+                  <h3 class="font-bold text-slate-800 text-base">${escapeHTML(topic.title)}</h3>
+                </div>
+                <span class="inline-block mt-1 px-2 py-0.5 text-[11px] font-medium rounded border ${catClass}">${escapeHTML(topic.category)}</span>
+              </div>
+
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer select-none transition
+                ${noteObj.todo ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}">
+                <input type="checkbox" ${noteObj.todo ? 'checked' : ''}
+                  onchange="toggleTeacherTodo('${topic.id}', this.checked)"
+                  class="rounded text-amber-600 focus:ring-amber-500" />
+                <span>待修改 PPT</span>
+              </label>
+            </div>
+
+            <textarea rows="3"
+              onchange="saveTeacherNoteContent('${topic.id}', this.value)"
+              placeholder="在此記錄投影片需修改之處、補充最新指引/文獻、或學生常卡關的觀念..."
+              class="w-full px-3 py-2 text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-medical-500 outline-none resize-none">${escapeHTML(noteObj.content || '')}</textarea>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>${noteObj.updatedAt ? `最後更新：${noteObj.updatedAt}` : '尚未填寫備忘'}</span>
+              <span>離開輸入框即自動儲存</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTeacherTodo(topicId, isTodo) {
+      const existing = appState.teacherNotes[topicId] || { content: '', todo: false, updatedAt: '' };
+      appState.teacherNotes[topicId] = {
+        ...existing,
+        todo: isTodo,
+        updatedAt: getTodayISO()
+      };
+      saveState();
+      renderTeacherNotes();
+      renderMatrix();
+    }
+
+    function saveTeacherNoteContent(topicId, content) {
+      const existing = appState.teacherNotes[topicId] || { content: '', todo: false, updatedAt: '' };
+      appState.teacherNotes[topicId] = {
+        ...existing,
+        content: content.trim(),
+        updatedAt: getTodayISO()
+      };
+      saveState();
+      renderTeacherNotes();
+      renderMatrix();
+      showToast('已儲存老師課程備忘錄', 'success');
+    }
+
+    // =========================================================================
+    // 6. 學員名單與課程管理 (安全隔離機制：不影響既有成員紀錄)
+    // =========================================================================
+    function openManageModal(defaultTab = 'students') {
+      switchManageTab(defaultTab);
+      renderManageLists();
+      document.getElementById('manageModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeManageModal() {
+      document.getElementById('manageModal').classList.add('hidden');
+      refreshAllViews();
+    }
+
+    function switchManageTab(tab) {
+      const isStu = tab === 'students';
+      document.getElementById('manageStudentsSection').classList.toggle('hidden', !isStu);
+      document.getElementById('manageTopicsSection').classList.toggle('hidden', isStu);
+
+      document.getElementById('manageTabStudents').className = isStu
+        ? 'pb-2.5 text-sm font-bold border-b-2 border-medical-600 text-medical-600'
+        : 'pb-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+
+      document.getElementById('manageTabTopics').className = !isStu
+        ? 'pb-2.5 text-sm font-bold border-b-2 border-medical-600 text-medical-600'
+        : 'pb-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+    }
+
+    function renderManageLists() {
+      const activeStudents = appState.students.filter(s => s.active);
+      const archivedStudents = appState.students.filter(s => !s.active);
+
+      document.getElementById('manageActiveStudentsList').innerHTML = activeStudents.map(s => {
+        const doneCount = appState.topics.filter(t => getStudentRecord(s.id, t.id).completed).length;
+        return `
+          <div class="p-3 bg-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="code-badge text-medical-700">${escapeHTML(s.code)}</span>
+              <span class="px-2 py-0.5 text-xs font-bold rounded ${ROLE_COLORS[s.role] || 'bg-slate-100'}">${escapeHTML(s.role)}</span>
+              <span class="font-bold text-slate-800 text-sm">${escapeHTML(s.name)}</span>
+              <span class="text-xs font-mono text-slate-400">(${doneCount}/${appState.topics.length}堂)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="archiveStudent('${s.id}')" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200" title="從主畫面隱藏，但保留歷史完課紀錄">
+                結訓封存
+              </button>
+              <button onclick="deleteStudentPermanently('${s.id}')" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200" title="永久刪除該成員">
+                刪除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('') || `<div class="p-4 text-center text-xs text-slate-400">目前無在隊學員</div>`;
+
+      const archivedContainer = document.getElementById('archivedStudentsContainer');
+      if (archivedStudents.length > 0) {
+        archivedContainer.classList.remove('hidden');
+        document.getElementById('manageArchivedStudentsList').innerHTML = archivedStudents.map(s => `
+          <div class="p-2.5 flex items-center justify-between gap-2 text-slate-500">
+            <div class="flex items-center gap-2">
+              <span class="code-badge">${escapeHTML(s.code)}</span>
+              <span class="text-xs font-semibold">${escapeHTML(s.role)}</span>
+              <span class="text-sm font-medium">${escapeHTML(s.name)}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="restoreStudent('${s.id}')" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
+                恢復在隊
+              </button>
+              <button onclick="deleteStudentPermanently('${s.id}')" class="px-2 py-1 text-xs text-rose-500 hover:underline">
+                永久刪除
+              </button>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        archivedContainer.classList.add('hidden');
+      }
+
+      // 課程列表
+      document.getElementById('manageTopicsList').innerHTML = appState.topics.map(t => `
+        <div class="p-2.5 bg-white flex items-center justify-between gap-2 text-sm">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold text-slate-400 w-6">${String(t.order).padStart(2, '0')}</span>
+            <span class="font-semibold text-slate-800">${escapeHTML(t.title)}</span>
+            <span class="text-xs text-slate-400">(${escapeHTML(t.category)})</span>
+          </div>
+          <button onclick="deleteTopic('${t.id}')" class="text-xs text-slate-400 hover:text-rose-600 px-2 py-1">移除</button>
+        </div>
+      `).join('');
+    }
+
+    function addNewStudent() {
+      const codeInput = document.getElementById('newStudentCode');
+      const roleInput = document.getElementById('newStudentRole');
+      const nameInput = document.getElementById('newStudentName');
+
+      const name = nameInput.value.trim();
+      const role = roleInput.value;
+      const code = (codeInput.value.trim() || name.charAt(0) || 'S').toUpperCase();
+
+      if (!name) {
+        showToast('請輸入新成員姓名！', 'warning');
+        return;
+      }
+
+      const newId = 'stu_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+      appState.students.push({
+        id: newId,
+        code,
+        role,
+        name,
+        active: true
+      });
+      quickSelectedStudentIds.add(newId);
+
+      codeInput.value = '';
+      nameInput.value = '';
+      saveState();
+      renderManageLists();
+      showToast(`已成功加入新成員：${role} ${name}（既有成員紀錄完全保留）`, 'success');
+    }
+
+    function archiveStudent(studentId) {
+      const stu = appState.students.find(s => s.id === studentId);
+      if (!stu) return;
+      stu.active = false;
+      quickSelectedStudentIds.delete(studentId);
+      saveState();
+      renderManageLists();
+      showToast(`已將 ${stu.name} 設為「結訓封存」（歷史紀錄仍完整保留）`, 'info');
+    }
+
+    function restoreStudent(studentId) {
+      const stu = appState.students.find(s => s.id === studentId);
+      if (!stu) return;
+      stu.active = true;
+      quickSelectedStudentIds.add(studentId);
+      saveState();
+      renderManageLists();
+      showToast(`已將 ${stu.name} 恢復至在隊名單`, 'success');
+    }
+
+    function deleteStudentPermanently(studentId) {
+      const stu = appState.students.find(s => s.id === studentId);
+      if (!stu) return;
+      showCustomConfirm(
+        `確定要永久刪除「${stu.role} ${stu.name}」嗎？`,
+        '此動作僅會移除該位成員及其個人紀錄，其他仍在團隊中的成員紀錄完全不受影響。若只想暫時隱藏，建議使用「結訓封存」。',
+        () => {
+          appState.students = appState.students.filter(s => s.id !== studentId);
+          delete appState.records[studentId];
+          quickSelectedStudentIds.delete(studentId);
+          saveState();
+          renderManageLists();
+          showToast(`已移除成員 ${stu.name}`, 'info');
+        }
+      );
+    }
+
+    function addNewTopic() {
+      const cat = document.getElementById('newTopicCategory').value;
+      const titleInput = document.getElementById('newTopicTitle');
+      const title = titleInput.value.trim();
+      if (!title) {
+        showToast('請輸入課程主題名稱！', 'warning');
+        return;
+      }
+
+      const maxOrder = appState.topics.reduce((max, t) => Math.max(max, t.order), 0);
+      appState.topics.push({
+        id: 'top_' + Date.now(),
+        order: maxOrder + 1,
+        category: cat,
+        title
+      });
+      titleInput.value = '';
+      saveState();
+      renderManageLists();
+      showToast(`已新增課程主題：${title}`, 'success');
+    }
+
+    function deleteTopic(topicId) {
+      const topic = appState.topics.find(t => t.id === topicId);
+      if (!topic) return;
+      showCustomConfirm(
+        `確定移除課程「${topic.title}」？`,
+        '移除後此課程將不再顯示於完成矩陣中。',
+        () => {
+          appState.topics = appState.topics.filter(t => t.id !== topicId);
+          // 重新整理編號
+          appState.topics.forEach((t, idx) => t.order = idx + 1);
+          saveState();
+          renderManageLists();
+          showToast(`已移除課程：${topic.title}`, 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 7. 備份、還原與 CSV / JSON 匯出
+    // =========================================================================
+    function openBackupModal() {
+      document.getElementById('backupModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backupModal').classList.add('hidden');
+    }
+
+    function exportJSONBackup() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `兒感核心課程_完成紀錄備份_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下載 JSON 完整備份檔！', 'success');
+    }
+
+    function importJSONBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported.students) || !Array.isArray(imported.topics)) {
+            throw new Error('檔案格式不符');
+          }
+          appState = {
+            ...DEFAULT_DATA,
+            ...imported,
+            records: imported.records || {},
+            teacherNotes: imported.teacherNotes || {}
+          };
+          quickSelectedStudentIds.clear();
+          appState.students.filter(s => s.active).forEach(s => quickSelectedStudentIds.add(s.id));
+          saveState();
+          refreshAllViews();
+          closeBackupModal();
+          showToast('備份檔匯入還原成功！', 'success');
+        } catch (err) {
+          showToast('匯入失敗：請確認選擇的是正確的 JSON 備份檔', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetDefaultData() {
+      showCustomConfirm(
+        '確定要重置為初始預設資料嗎？',
+        '所有目前的完課打勾紀錄與備註將會被清空並恢復為初始 4 位學員與 20 堂主題。建議先下載備份檔！',
+        () => {
+          appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          quickSelectedStudentIds.clear();
+          appState.students.forEach(s => quickSelectedStudentIds.add(s.id));
+          saveState();
+          refreshAllViews();
+          closeBackupModal();
+          showToast('已重置為初始預設資料', 'info');
+        }
+      );
+    }
+
+    function exportToCSV() {
+      const activeStudents = appState.students.filter(s => s.active);
+      // 加入 UTF-8 BOM 確保 Excel 開啟繁體中文不亂碼
+      let csv = '\uFEFF';
+      const headers = ['編號', '分類', '核心課程主題', ...activeStudents.map(s => `${s.code}_${s.role}_${s.name}(完課日)`), ...activeStudents.map(s => `${s.name}_學習備註`), '老師課程備忘錄'];
+      csv += headers.map(csvEscape).join(',') + '\n';
+
+      appState.topics.forEach(t => {
+        const row = [
+          String(t.order).padStart(2, '0'),
+          t.category,
+          t.title,
+          ...activeStudents.map(s => {
+            const rec = getStudentRecord(s.id, t.id);
+            return rec.completed ? (rec.date || '已完成') : '未完成';
+          }),
+          ...activeStudents.map(s => getStudentRecord(s.id, t.id).note || ''),
+          appState.teacherNotes[t.id]?.content || ''
+        ];
+        csv += row.map(csvEscape).join(',') + '\n';
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `兒感核心課程_完課總表_${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 Excel 相容 CSV 總表！', 'success');
+    }
+
+    function csvEscape(val) {
+      const str = String(val ?? '');
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    // =========================================================================
+    // 8. 工具函式 (安全跳脫、剪貼簿、Toast、自訂確認視窗)
+    // =========================================================================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.error('複製失敗', err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-slate-800 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-300',
+        error: 'bg-rose-600 text-white border-rose-300',
+        info: 'bg-medical-700 text-white border-medical-400'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-medium flex items-center gap-2 fade-in ${colors[type] || colors.success}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function showCustomConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('customConfirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
