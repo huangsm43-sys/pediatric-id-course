@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>兒感核心課程｜課程完成紀錄與教學系統</title>
+  <title>兒感核心課程｜課程完成紀錄與簽到系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
@@ -18,22 +18,30 @@
       <div class="flex items-center gap-2">
         <span class="text-2xl">🩺</span>
         <div>
-          <h1 class="text-lg font-bold tracking-wide">兒感核心課程｜課程完成紀錄系統</h1>
-          <p id="syncStatus" class="text-xs text-teal-100">⚪ 尚未連結 Google 試算表（目前僅存本機）</p>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-wide">兒感核心課程｜課程完成紀錄</h1>
+            <span id="roleBadge" class="text-[11px] bg-teal-600 border border-teal-400 px-2 py-0.5 rounded-full">學員簽到模式</span>
+          </div>
+          <p id="syncStatus" class="text-xs text-teal-100">⏳ 正在連線至雲端資料庫...</p>
         </div>
       </div>
+
       <div class="flex flex-wrap items-center gap-2 text-sm">
-        <button onclick="openCloudModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold px-3 py-1.5 rounded-lg shadow-sm transition">
-          ☁️ 雲端同步設定
+        <button onclick="pullFromCloud(true)" class="bg-teal-600 hover:bg-teal-500 border border-teal-400 px-3 py-1.5 rounded-lg transition">
+          🔄 重新整理同步
         </button>
-        <button onclick="manualPullFromCloud()" class="bg-teal-600 hover:bg-teal-500 border border-teal-400 px-3 py-1.5 rounded-lg transition">
-          🔄 重新讀取雲端
-        </button>
-        <button onclick="openManageModal()" class="bg-teal-800 hover:bg-teal-900 border border-teal-500 px-3 py-1.5 rounded-lg transition">
+
+        <!-- 僅教師模式顯示的管理按鈕 -->
+        <button id="btnManage" onclick="openManageModal()" class="hidden bg-teal-800 hover:bg-teal-900 border border-teal-500 px-3 py-1.5 rounded-lg transition">
           👥 學員與課程管理
         </button>
-        <button onclick="exportJSON()" class="bg-teal-800 hover:bg-teal-900 border border-teal-500 px-3 py-1.5 rounded-lg transition">
+        <button id="btnExport" onclick="exportJSON()" class="hidden bg-teal-800 hover:bg-teal-900 border border-teal-500 px-3 py-1.5 rounded-lg transition">
           📥 匯出備份
+        </button>
+
+        <!-- 教師模式切換按鈕 -->
+        <button id="btnTeacherToggle" onclick="toggleTeacherMode()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold px-3 py-1.5 rounded-lg shadow-sm transition">
+          🔒 教師模式
         </button>
       </div>
     </div>
@@ -41,11 +49,11 @@
 
   <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
 
-    <!-- 今日授課快捷點名區 -->
+    <!-- 快捷點名／簽到區 -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="font-bold text-teal-800 text-base flex items-center gap-1.5">⚡ 今日授課快捷批次點名</h2>
-        <span class="text-xs text-slate-500">點選出席學員後一鍵登記，並自動同步至 Google 試算表</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="font-bold text-teal-800 text-base flex items-center gap-1.5">⚡ 今日上課簽到與完課登記</h2>
+        <span class="text-xs text-slate-500">選擇日期與主題，勾選自己（或今日出席夥伴）後按下登記即可雲端存檔</span>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
         <div class="md:col-span-3">
@@ -57,12 +65,12 @@
           <select id="quickCourse" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-teal-600"></select>
         </div>
         <div class="md:col-span-3">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">勾選今日出席學員</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">勾選出席學員</label>
           <div id="quickMembersBox" class="flex flex-wrap gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2 min-h-[38px]"></div>
         </div>
         <div class="md:col-span-2">
           <button onclick="batchCheckIn()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 px-3 rounded-lg text-sm shadow-sm transition">
-            ✅ 一鍵登記完課
+            ✅ 登記完課簽到
           </button>
         </div>
       </div>
@@ -74,9 +82,10 @@
         1. 完課總覽與未上課篩選
       </button>
       <button id="tabBtn-student" onclick="switchTab('student')" class="tab-btn px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">
-        2. 學員個別檔案與學習備註
+        2. 學員個別檔案與學習筆記
       </button>
-      <button id="tabBtn-teacher" onclick="switchTab('teacher')" class="tab-btn px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">
+      <!-- 分頁 3 預設隱藏，僅教師模式顯示 -->
+      <button id="tabBtn-teacher" onclick="switchTab('teacher')" class="tab-btn hidden px-4 py-2 text-sm font-medium text-amber-700 hover:text-amber-900">
         3. 老師的課程備忘錄 (PPT修訂)
       </button>
     </div>
@@ -87,11 +96,11 @@
         <div class="flex items-center gap-2">
           <label class="text-sm font-semibold text-slate-700">🔍 篩選「還沒上過的課」：</label>
           <select id="uncompletedFilter" onchange="renderMatrix()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-amber-50 font-medium text-slate-800">
-            <option value="ALL">顯示全部 20 堂課程</option>
+            <option value="ALL">顯示全部課程</option>
           </select>
         </div>
         <div class="text-xs text-slate-500">
-          💡 提示：直接點擊表格中的格子可單獨切換完課狀態；點擊 📝 可填寫該堂課的學習提問與備註。
+          💡 點擊格子可單獨切換完課狀態；點擊 📝 可填寫該堂課的學習提問與課後筆記。
         </div>
       </div>
 
@@ -111,53 +120,28 @@
           <select id="studentDetailSelect" onchange="renderStudentDetail()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold"></select>
         </div>
         <button onclick="copyStudentSummary()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-3 py-2 rounded-lg">
-          📋 複製純文字完課與備註摘要 (可貼入 E-portfolio)
+          📋 複製純文字完課與筆記摘要
         </button>
       </div>
       <div id="studentDetailContent" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- 分頁 3：老師的課程備忘錄 -->
+    <!-- 分頁 3：老師的課程備忘錄（僅教師模式可見） -->
     <section id="tab-teacher" class="hidden space-y-3">
       <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
-        📌 記錄每次講課後發現 PPT 需要補充的新指引（如最新疫苗政策、抗生素劑量更新）或學生常混淆的觀念，修改會自動同步至雲端。
+        📌 <strong>教師專屬空間</strong>：記錄每次講課後發現 PPT 需要補充的新指引（如最新疫苗政策、抗生素劑量更新）或學生常混淆的觀念，離開輸入框即自動同步至雲端。
       </div>
       <div id="teacherNotesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </section>
 
   </main>
 
-  <!-- Modal 1：雲端同步設定 -->
-  <div id="cloudModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl">
-      <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-lg text-slate-800">☁️ Google 試算表雲端同步設定</h3>
-        <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        貼上您的 Google Apps Script 網頁應用程式網址（結尾為 <code class="bg-slate-100 px-1 rounded">/exec</code>）。設定後，每次點名或修改備註都會自動存入您的 Google 試算表，手機與門診電腦只要貼上同一個網址即可雙向同步。
-      </p>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Apps Script 網址 (/exec)</label>
-        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/...../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono" />
-      </div>
-      <div class="flex flex-wrap justify-end gap-2 pt-2">
-        <button onclick="saveCloudUrlAndSync()" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
-          儲存網址並立即從雲端讀取
-        </button>
-        <button onclick="pushToCloud(true)" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">
-          強制將目前本機資料覆蓋至雲端
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal 2：單堂學員學習備註編輯 -->
+  <!-- Modal 1：單堂學員學習備註編輯 -->
   <div id="noteModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 id="noteModalTitle" class="font-bold text-base text-slate-800">學員上課備註</h3>
-        <button onclick="closeModal('noteModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        <h3 id="noteModalTitle" class="font-bold text-base text-slate-800">學習筆記與備註</h3>
+        <button onclick="closeModal('noteModal')" class="text-slate-400 hover:text-slate-600 text-xl">×</button>
       </div>
       <div class="space-y-3">
         <div>
@@ -165,8 +149,8 @@
           <input type="date" id="noteModalDate" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">學習狀況 / 臨床提問備註</label>
-          <textarea id="noteModalText" rows="4" placeholder="例如：對 Kawasaki disease 診斷標準掌握很好，詢問了 IVIG 抗藥性二線用藥..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm"></textarea>
+          <label class="block text-xs font-bold text-slate-600 mb-1">課後學習筆記 / 臨床提問記錄</label>
+          <textarea id="noteModalText" rows="4" placeholder="例如：記錄本堂課重點、臨床問題或老師補充..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm"></textarea>
         </div>
       </div>
       <div class="flex justify-end gap-2">
@@ -176,12 +160,12 @@
     </div>
   </div>
 
-  <!-- Modal 3：學員與課程管理 -->
+  <!-- Modal 2：學員與課程管理（僅教師模式開啟） -->
   <div id="manageModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2">
         <h3 class="font-bold text-lg text-slate-800">👥 學員名單與課程主題管理</h3>
-        <button onclick="closeModal('manageModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        <button onclick="closeModal('manageModal')" class="text-slate-400 hover:text-slate-600 text-xl">×</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="space-y-2">
@@ -206,8 +190,14 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "ped_id_course_tracker_v2";
-    const GAS_URL_KEY = "ped_id_gas_web_app_url";
+    // =========================================================================
+    // 【教師設定區】請將下方引號內的文字替換為您的 Google Apps Script (/exec) 網址
+    // =========================================================================
+    const BUILTIN_GAS_URL = "https://script.google.com/macros/s/AKfycby3-TFphhuCUdxLxrxdn40vLmgVqAJb4CcPei83X08nCYcFOdplzd3-sQP60fF8am8-/exec";
+    const TEACHER_PIN = "5478"; // 教師模式解鎖密碼，可自行修改
+
+    const STORAGE_KEY = "ped_id_course_tracker_v3";
+    const TEACHER_SESSION_KEY = "ped_id_teacher_unlocked";
 
     const DEFAULT_COURSES = [
       "常規疫苗(上)", "常規疫苗(下)", "自費疫苗", "UTI與VUR", "AOM與OME",
@@ -224,23 +214,69 @@
         { id: "m_4", role: "PGY2", name: "朱子賢", active: true }
       ],
       courses: DEFAULT_COURSES.map((title, idx) => ({ id: "c_" + (idx + 1), title, teacherNote: "", needEdit: false })),
-      records: {} // key: `${memberId}__${courseId}` -> { date: "YYYY-MM-DD", note: "" }
+      records: {}
     };
 
     let appState = loadLocalState();
     let editingRecordKey = null;
+    let isTeacherMode = sessionStorage.getItem(TEACHER_SESSION_KEY) === "true";
 
     function loadLocalState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("ped_id_course_tracker_v2");
         if (saved) return JSON.parse(saved);
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    function saveLocalAndSync() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      pushToCloud(false);
+    // --- 教師模式權限切換 ---
+    function applyRoleUI() {
+      const roleBadge = document.getElementById("roleBadge");
+      const btnToggle = document.getElementById("btnTeacherToggle");
+      const btnManage = document.getElementById("btnManage");
+      const btnExport = document.getElementById("btnExport");
+      const tabTeacher = document.getElementById("tabBtn-teacher");
+
+      if (isTeacherMode) {
+        roleBadge.textContent = "👑 教師管理模式";
+        roleBadge.className = "text-[11px] bg-amber-400 text-slate-900 font-bold px-2 py-0.5 rounded-full";
+        btnToggle.textContent = "🔓 鎖定回學員模式";
+        btnToggle.className = "bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold px-3 py-1.5 rounded-lg shadow-sm transition";
+        btnManage.classList.remove("hidden");
+        btnExport.classList.remove("hidden");
+        tabTeacher.classList.remove("hidden");
+      } else {
+        roleBadge.textContent = "學員簽到模式";
+        roleBadge.className = "text-[11px] bg-teal-600 border border-teal-400 px-2 py-0.5 rounded-full";
+        btnToggle.textContent = "🔒 教師模式";
+        btnToggle.className = "bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold px-3 py-1.5 rounded-lg shadow-sm transition";
+        btnManage.classList.add("hidden");
+        btnExport.classList.add("hidden");
+        tabTeacher.classList.add("hidden");
+        // 若原本停留在教師備忘錄分頁，自動切回總表
+        if (!document.getElementById("tab-teacher").classList.contains("hidden")) {
+          switchTab("matrix");
+        }
+      }
+      renderMatrix();
+    }
+
+    function toggleTeacherMode() {
+      if (isTeacherMode) {
+        isTeacherMode = false;
+        sessionStorage.removeItem(TEACHER_SESSION_KEY);
+        applyRoleUI();
+        return;
+      }
+      const pin = prompt("請輸入教師解鎖密碼：");
+      if (pin === null) return;
+      if (pin === TEACHER_PIN) {
+        isTeacherMode = true;
+        sessionStorage.setItem(TEACHER_SESSION_KEY, "true");
+        applyRoleUI();
+      } else {
+        alert("❌ 密碼錯誤");
+      }
     }
 
     // --- Google Sheets 雲端同步函式 ---
@@ -250,75 +286,79 @@
       el.className = "text-xs " + colorClass;
     }
 
-    async function pullFromCloud() {
-      const url = localStorage.getItem(GAS_URL_KEY);
-      if (!url) {
-        setSyncBadge("⚪ 尚未連結 Google 試算表（點擊右上角「雲端同步設定」）", "text-amber-200");
+    function isUrlConfigured() {
+      return BUILTIN_GAS_URL && BUILTIN_GAS_URL.startsWith("https://script.google.com/");
+    }
+
+    async function pullFromCloud(showAlert) {
+      if (!isUrlConfigured()) {
+        setSyncBadge("⚠️ 尚未在程式碼中填入 BUILTIN_GAS_URL 網址", "text-amber-200");
         return;
       }
-      setSyncBadge("⏳ 正在從 Google 試算表讀取最新紀錄...", "text-teal-100");
+      setSyncBadge("⏳ 正在從雲端同步最新紀錄...", "text-teal-100");
       try {
-        const res = await fetch(url);
+        const res = await fetch(BUILTIN_GAS_URL);
         const data = await res.json();
         if (data && data.members && data.courses) {
           appState = data;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           renderAll();
-          setSyncBadge("🟢 已與 Google 試算表同步（" + new Date().toLocaleTimeString() + "）", "text-emerald-200 font-semibold");
+          setSyncBadge("🟢 已與雲端同步（" + new Date().toLocaleTimeString() + "）", "text-emerald-200 font-semibold");
+          if (showAlert) alert("✅ 已取得最新雲端紀錄！");
         } else {
-          // 雲端尚無資料時，自動把本機初始資料推上去初始化
-          await pushToCloud(false);
+          await pushFullStateToCloud();
         }
       } catch (err) {
-        setSyncBadge("🔴 雲端讀取失敗，目前顯示本機快取", "text-rose-200");
+        setSyncBadge("🔴 雲端連線異常，目前顯示快取資料", "text-rose-200");
       }
     }
 
-    async function pushToCloud(isManualAlert) {
-      const url = localStorage.getItem(GAS_URL_KEY);
-      if (!url) return;
-      setSyncBadge("⏳ 正在寫入 Google 試算表...", "text-teal-100");
+    // 局部紀錄寫入（學員簽到、單格勾選、學習筆記使用，防止多人同時覆蓋）
+    async function patchRecordsToCloud(changedRecordsMap) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (!isUrlConfigured()) return;
+
+      setSyncBadge("⏳ 正在寫入雲端...", "text-teal-100");
       try {
-        const res = await fetch(url, {
+        const res = await fetch(BUILTIN_GAS_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(appState)
+          body: JSON.stringify({ action: "PATCH_RECORDS", records: changedRecordsMap })
+        });
+        const result = await res.json();
+        if (result.status === "ok" && result.data) {
+          appState = result.data;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          renderAll();
+          setSyncBadge("🟢 簽到與紀錄已存入雲端（" + new Date().toLocaleTimeString() + "）", "text-emerald-200 font-semibold");
+        } else {
+          throw new Error(result.message || "寫入失敗");
+        }
+      } catch (err) {
+        setSyncBadge("🔴 雲端存檔失敗，請按重新整理同步重試", "text-rose-200");
+        alert("⚠️ 雲端寫入發生網路錯誤：" + err.message);
+      }
+    }
+
+    // 完整狀態寫入（教師修改學員名單、課程主題、老師 PPT 備忘錄時使用）
+    async function pushFullStateToCloud() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (!isUrlConfigured()) return;
+
+      setSyncBadge("⏳ 正在儲存設定至雲端...", "text-teal-100");
+      try {
+        const res = await fetch(BUILTIN_GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "FULL_STATE", state: appState })
         });
         const result = await res.json();
         if (result.status === "ok") {
-          setSyncBadge("🟢 雲端已自動存檔（" + new Date().toLocaleTimeString() + "）", "text-emerald-200 font-semibold");
-          if (isManualAlert) alert("✅ 已成功將目前資料寫入 Google 試算表！");
-        } else {
-          throw new Error(result.message);
+          setSyncBadge("🟢 設定已存入雲端（" + new Date().toLocaleTimeString() + "）", "text-emerald-200 font-semibold");
         }
       } catch (err) {
-        setSyncBadge("🔴 雲端存檔失敗，請檢查網址權限", "text-rose-200");
-        if (isManualAlert) alert("❌ 同步失敗：" + err.message);
+        setSyncBadge("🔴 雲端存檔失敗", "text-rose-200");
       }
-    }
-
-    function openCloudModal() {
-      document.getElementById("gasUrlInput").value = localStorage.getItem(GAS_URL_KEY) || "";
-      document.getElementById("cloudModal").classList.replace("hidden", "flex");
-    }
-
-    function saveCloudUrlAndSync() {
-      const url = document.getElementById("gasUrlInput").value.trim();
-      if (!url.startsWith("https://script.google.com/")) {
-        alert("請貼上正確的 Google Apps Script 網址（https://script.google.com/.../exec）");
-        return;
-      }
-      localStorage.setItem(GAS_URL_KEY, url);
-      closeModal("cloudModal");
-      pullFromCloud();
-    }
-
-    function manualPullFromCloud() {
-      if (!localStorage.getItem(GAS_URL_KEY)) {
-        openCloudModal();
-        return;
-      }
-      pullFromCloud();
     }
 
     // --- 介面渲染 ---
@@ -362,14 +402,17 @@
         alert("請確認已選擇日期、課程主題，並至少勾選一位出席學員！");
         return;
       }
+      const changed = {};
       checked.forEach(mId => {
         const key = `${mId}__${courseId}`;
         const existing = appState.records[key] || { note: "" };
-        appState.records[key] = { date, note: existing.note };
+        const updatedRec = { date, note: existing.note };
+        appState.records[key] = updatedRec;
+        changed[key] = updatedRec;
       });
       document.querySelectorAll(".quick-member-cb").forEach(cb => cb.checked = false);
-      saveLocalAndSync();
       renderAll();
+      patchRecordsToCloud(changed);
     }
 
     function renderMatrix() {
@@ -398,7 +441,7 @@
         <tr class="hover:bg-slate-50">
           <td class="p-3 sticky-col bg-white font-medium text-slate-800 border-r">
             <span class="text-xs text-slate-400 mr-1">${idx + 1}.</span>${c.title}
-            ${c.needEdit ? '<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">待修PPT</span>' : ''}
+            ${(isTeacherMode && c.needEdit) ? '<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">待修PPT</span>' : ''}
           </td>
           ${activeMembers.map(m => {
             const key = `${m.id}__${c.id}`;
@@ -411,7 +454,7 @@
                 }">
                   ${isDone ? `✅ ${rec.date.slice(5)}` : '未完成'}
                 </button>
-                <button onclick="openNoteModal('${m.id}', '${c.id}')" title="編輯學習備註" class="p-1.5 rounded hover:bg-amber-100 text-xs ${rec?.note ? 'text-amber-600 font-bold' : 'text-slate-300'}">
+                <button onclick="openNoteModal('${m.id}', '${c.id}')" title="編輯學習筆記" class="p-1.5 rounded hover:bg-amber-100 text-xs ${rec?.note ? 'text-amber-600 font-bold' : 'text-slate-300'}">
                   📝
                 </button>
               </div>
@@ -424,16 +467,17 @@
     function toggleCell(memberId, courseId) {
       const key = `${memberId}__${courseId}`;
       const rec = appState.records[key];
+      let updatedRec;
       if (rec && rec.date) {
-        if (confirm("確定要取消此堂課的完課日期嗎？（備註會保留）")) {
-          appState.records[key] = { date: "", note: rec.note || "" };
-        }
+        if (!confirm("確定要取消此堂課的完課日期嗎？（學習筆記會保留）")) return;
+        updatedRec = { date: "", note: rec.note || "" };
       } else {
         const today = document.getElementById("quickDate").value || new Date().toISOString().split("T")[0];
-        appState.records[key] = { date: today, note: rec?.note || "" };
+        updatedRec = { date: today, note: rec?.note || "" };
       }
-      saveLocalAndSync();
+      appState.records[key] = updatedRec;
       renderAll();
+      patchRecordsToCloud({ [key]: updatedRec });
     }
 
     function openNoteModal(memberId, courseId) {
@@ -450,13 +494,14 @@
 
     function saveRecordNote() {
       if (!editingRecordKey) return;
-      appState.records[editingRecordKey] = {
+      const updatedRec = {
         date: document.getElementById("noteModalDate").value,
         note: document.getElementById("noteModalText").value.trim()
       };
+      appState.records[editingRecordKey] = updatedRec;
       closeModal("noteModal");
-      saveLocalAndSync();
       renderAll();
+      patchRecordsToCloud({ [editingRecordKey]: updatedRec });
     }
 
     function renderStudentSelect() {
@@ -496,7 +541,7 @@
       appState.courses.forEach(c => {
         const rec = appState.records[`${mId}__${c.id}`];
         if (rec?.date || rec?.note) {
-          lines.push(`- ${c.title}：${rec.date || '未完課'}${rec.note ? `（備註：${rec.note}）` : ''}`);
+          lines.push(`- ${c.title}：${rec.date || '未完課'}${rec.note ? `（筆記：${rec.note}）` : ''}`);
         }
       });
       navigator.clipboard.writeText(lines.join("\n"));
@@ -522,12 +567,13 @@
       const c = appState.courses.find(x => x.id === courseId);
       if (noteVal !== null) c.teacherNote = noteVal;
       if (needEditVal !== null) c.needEdit = needEditVal;
-      saveLocalAndSync();
       renderMatrix();
+      pushFullStateToCloud();
     }
 
-    // --- 學員與課程增刪 ---
+    // --- 教師管理：學員與課程增刪 ---
     function openManageModal() {
+      if (!isTeacherMode) return;
       renderManageLists();
       document.getElementById("manageModal").classList.replace("hidden", "flex");
     }
@@ -556,17 +602,17 @@
       if (!name) return;
       appState.members.push({ id: "m_" + Date.now(), role, name, active: true });
       document.getElementById("newMemberName").value = "";
-      saveLocalAndSync();
       renderManageLists();
       renderAll();
+      pushFullStateToCloud();
     }
 
     function toggleMemberActive(id) {
       const m = appState.members.find(x => x.id === id);
       m.active = !m.active;
-      saveLocalAndSync();
       renderManageLists();
       renderAll();
+      pushFullStateToCloud();
     }
 
     function addCourse() {
@@ -574,23 +620,24 @@
       if (!title) return;
       appState.courses.push({ id: "c_" + Date.now(), title, teacherNote: "", needEdit: false });
       document.getElementById("newCourseTitle").value = "";
-      saveLocalAndSync();
       renderManageLists();
       renderAll();
+      pushFullStateToCloud();
     }
 
     function removeCourse(id) {
       if (!confirm("確定刪除此課程主題？")) return;
       appState.courses = appState.courses.filter(c => c.id !== id);
-      saveLocalAndSync();
       renderManageLists();
       renderAll();
+      pushFullStateToCloud();
     }
 
     function switchTab(tabName) {
       ["matrix", "student", "teacher"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
         const btn = document.getElementById("tabBtn-" + t);
+        if (t === "teacher" && !isTeacherMode) return;
         btn.className = t === tabName
           ? "tab-btn px-4 py-2 text-sm font-bold border-b-2 border-teal-600 text-teal-700"
           : "tab-btn px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-700";
@@ -611,7 +658,8 @@
 
     // 啟動初始化
     renderAll();
-    pullFromCloud();
+    applyRoleUI();
+    pullFromCloud(false);
   </script>
 </body>
 </html>
