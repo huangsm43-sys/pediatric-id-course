@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>兒童疫苗臨床核心延伸問題：完整總整理</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #eef3f9;
+      --text: #182230;
+      --muted: #526075;
+      --primary: #0f5c8d;
+      --primary-dark: #0b3c5d;
+      --primary-light: #e6f2fa;
+      --accent: #0e7c66;
+      --accent-light: #e6f6f2;
+      --warn: #b45309;
+      --warn-light: #fef3c7;
+      --danger: #b91c1c;
+      --danger-light: #fee2e2;
+      --border: #d9e2ec;
+      --shadow: 0 8px 24px rgba(15, 34, 60, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title {
+      font-weight: 700;
+      color: var(--primary-dark);
+      font-size: 0.96rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn.primary:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: #fff;
+    }
+
+    /* Hero */
+    header.hero {
+      background: linear-gradient(135deg, #0b3c5d 0%, #0f5c8d 55%, #0e7c66 100%);
+      color: #fff;
+      padding: 36px 24px 32px;
+      border-bottom: 4px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .hero-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      font-weight: 700;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 820px;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.98rem;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 26px 20px 60px;
+    }
+
+    .principle-box {
+      background: var(--surface);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .principle-box strong.label {
+      color: var(--primary);
+      display: block;
+      font-size: 0.94rem;
+      margin-bottom: 6px;
+    }
+
+    .toc {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .toc a {
+      text-decoration: none;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 2px 8px rgba(15, 34, 60, 0.04);
+    }
+
+    .toc a:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .toc span.num {
+      display: inline-block;
+      color: var(--primary);
+      margin-right: 6px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 72px;
+    }
+
+    section.card h2 {
+      margin: 0 0 14px;
+      font-size: 1.32rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .tag.ext {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .subcard {
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+    }
+
+    .subcard h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .callout {
+      border-radius: 12px;
+      padding: 15px 18px;
+      border: 1px solid transparent;
+      margin-top: 14px;
+    }
+
+    .callout.info {
+      background: var(--primary-light);
+      border-color: #b7d9f0;
+    }
+
+    .callout.warn {
+      background: var(--warn-light);
+      border-color: #fcd34d;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    ul, ol {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .pill.green { background: var(--accent-light); color: var(--accent); }
+    .pill.amber { background: var(--warn-light); color: var(--warn); }
+    .pill.red { background: var(--danger-light); color: var(--danger); }
+
+    /* Accordion Q&A for Section 04 */
+    .qa-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .accordion-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    details.qa-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    details.qa-item[open] {
+      border-color: var(--primary);
+      box-shadow: 0 4px 14px rgba(15, 92, 141, 0.08);
+    }
+
+    details.qa-item summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 18px;
+      font-weight: 700;
+      font-size: 1rem;
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+
+    details.qa-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .q-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .q-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .q-badge.new {
+      background: var(--accent);
+    }
+
+    .chevron {
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    details.qa-item[open] .chevron {
+      transform: rotate(180deg);
+      color: var(--primary);
+    }
+
+    .qa-body {
+      padding: 16px 20px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .qa-body .key-point {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .qa-body h4 {
+      margin: 12px 0 6px;
+      font-size: 0.96rem;
+      color: var(--primary-dark);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 12px 20px 36px;
+    }
+
+    @media print {
+      .topbar, .toc, .qa-controls { display: none !important; }
+      body { background: #fff; }
+      header.hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      section.card, .principle-box, details.qa-item { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title">兒童疫苗臨床核心延伸問題（互動教學版）</div>
+      <div class="topbar-actions">
+        <button class="btn" id="toggleAllBtn" type="button" onclick="toggleAllQA()">全部展開 Q&amp;A</button>
+        <button class="btn primary" type="button" onclick="printGuide()">列印講義</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="badge">兒科教學／國考與兒專高頻考點</div>
+      <h1>兒童疫苗臨床核心延伸問題：完整總整理</h1>
+      <p>涵蓋活性減毒疫苗 28 天間隔、免疫區室化、血液製劑／IVIG／IMIG 延後時程，以及類固醇、水痘、輪狀病毒疫苗與 BCG／TST 判讀之臨床重點。</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="principle-box">
+      <strong class="label">核心免疫學原則</strong>
+      在兒科健兒門診與病房實習時，活性減毒疫苗必須在體內進行有限度複製，才能誘發足夠的免疫保護力；任何會抑制其複製的因素（先天干擾素反應、被動輸入的抗體、或高劑量免疫抑制藥物），都會導致疫苗失效或產生安全疑慮。
+    </div>
+
+    <nav class="toc" aria-label="章節導覽">
+      <a href="#q1"><span class="num">01</span>28 天間隔與干擾素機轉</a>
+      <a href="#q2"><span class="num">02</span>輪狀病毒與 BCG 為何免限</a>
+      <a href="#q3"><span class="num">03</span>血液製劑、IVIG 與 IMIG 間隔</a>
+      <a href="#q4"><span class="num">04</span>高頻延伸 Q&amp;A（Q1、Q2、Q4、Q5）</a>
+    </nav>
+
+    <section id="q1" class="card">
+      <h2>
+        1. 活性減毒疫苗的「28 天間隔」
+        <span class="tag">同時 vs. 分開</span>
+        <span class="tag ext">外部指引／文獻補充</span>
+      </h2>
+      <p>
+        注射式活性減毒疫苗（如 MMR、水痘、活性減毒日本腦炎疫苗）與鼻噴式活性減毒流感疫苗（LAIV），彼此之間可以於<strong>同一天（分開不同部位）同時接種</strong>；但若未同時接種，則必須間隔至少 <strong>28 天（4 週）以上</strong>（不適用提前 4 天寬限期；若間隔小於 28 天，通常僅第二劑失效並須重打）。
+      </p>
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>同一天接種：互不干擾</h3>
+          <p>兩種疫苗皆處於初始複製期，尚未建立起全身性的抗病毒防禦狀態，因此可同步啟動免疫反應。</p>
+        </div>
+        <div class="subcard">
+          <h3>不同時接種：Type I Interferon 抑制</h3>
+          <p>第一劑活性病毒疫苗複製時誘發強烈的非特異性抗病毒狀態（主要由 <strong>Type I interferon</strong> 介導），抑制第二劑複製；需等待 28 天讓先天干擾反應消退。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="q2" class="card">
+      <h2>
+        2. 為什麼「口服輪狀病毒疫苗」與「卡介苗（BCG）」不受 28 天限制？
+        <span class="tag ext">外部指引／文獻補充</span>
+      </h2>
+      <p>
+        依據我國疾管署《各項預防接種間隔時間一覽表》與美國 CDC 指引，口服輪狀病毒疫苗與 BCG 皆不在此 28 天間隔限制內，可與注射式活性減毒疫苗同時或間隔任何時間接種（註：同為口服的輪狀病毒疫苗與 OPV，我國指引建議仍須間隔至少 2 週）。
+      </p>
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>口服輪狀病毒疫苗：免疫區室化</h3>
+          <p>28 天間隔針對注射或鼻噴途徑的活性病毒疫苗。注射式疫苗引發的 Type I interferon 多屬全身性，而輪狀病毒主要在<strong>腸道黏膜（gut）</strong>局部複製，干擾較不明顯。</p>
+        </div>
+        <div class="subcard">
+          <h3>卡介苗 BCG：活性「細菌」而非「病毒」</h3>
+          <p>UKHSA 與 CDC 皆指出 28 天規則僅限活性減毒<strong>病毒</strong>疫苗。BCG 為牛分枝桿菌（<em>Mycobacterium bovis</em>）製成的活性細菌疫苗，較受抗生素／抗結核藥物或免疫抑制劑影響；另若需做 TST 或 IGRA，因活性病毒疫苗會暫時抑制細胞免疫判讀，才須間隔 28 天。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="q3" class="card">
+      <h2>
+        3. 血液製劑、IVIG 與 IMIG：延後時間為什麼不同？
+        <span class="tag">CDC ACIP Table 3-6</span>
+        <span class="tag ext">外部指引／文獻補充</span>
+      </h2>
+      <p>
+        被動輸入的抗體會中和 MMR、水痘或活性減毒日本腦炎疫苗病毒。延後月數差異主要來自<strong>總 IgG 劑量（mg IgG/kg）</strong>與 IgG 半衰期（約 30 天），劑量越高，降至不干擾閾值所需時間越長。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>製劑／情境</th>
+              <th>建議間隔</th>
+              <th>臨床備註／機轉重點</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>一般 IMIG 治療或 HBIG</td>
+              <td><span class="pill">3 個月</span></td>
+              <td>IgG 劑量相對較低</td>
+            </tr>
+            <tr>
+              <td>輸血或靜脈注射血液製品</td>
+              <td><span class="pill">6 個月</span></td>
+              <td>洗滌紅血球（Washed RBCs）幾乎不含抗體，無須間隔</td>
+            </tr>
+            <tr>
+              <td>&lt; 1 歲麻疹接觸者之 IMIG（PEP）</td>
+              <td><span class="pill amber">6 個月以上</span></td>
+              <td>PEP 劑量可達 0.5 mL/kg（約 80 mg IgG/kg），干擾可達 5 個月</td>
+            </tr>
+            <tr>
+              <td>高劑量 IVIG（≧ 1 g/kg，如川崎氏症 2 g/kg）</td>
+              <td><span class="pill red">11 個月</span></td>
+              <td>2,000 mg/kg 需較長時間代謝至不干擾濃度</td>
+            </tr>
+            <tr>
+              <td>Palivizumab（RSV 單株抗體）</td>
+              <td><span class="pill green">無須間隔</span></td>
+              <td>僅針對特定 RSV 抗原，不中和麻疹或水痘病毒</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <span class="callout-title">重要補充</span>
+        所有不活化疫苗（如五合一、PCV13、A 肝疫苗）與 LAIV 不受血液製劑或 IVIG 影響；若在接種 MMR／水痘／活性 JE 疫苗後 <strong>2 週內</strong>接受上述血液製品，須於規定間隔期滿後重新補種。
+      </div>
+    </section>
+
+    <section id="q4" class="card">
+      <h2>
+        4. 其他臨床高頻延伸問題（Q1、Q2、Q4、Q5）
+        <span class="tag">可收合自我測驗</span>
+      </h2>
+      <div class="qa-controls">
+        <span>點擊題目卡片即可展開或收合答案，預設收合方便課堂與考前自我測驗。</span>
+      </div>
+
+      <div class="accordion-list">
+        <details class="qa-item">
+          <summary>
+            <span class="q-title">
+              <span class="q-badge">Q1</span>
+              類固醇使用與活性減毒疫苗禁忌：停藥多久才能打？
+            </span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <ul>
+              <li><strong>高劑量全身性皮質類固醇</strong>（≧ 2 mg/kg/day，或體重 &ge; 10 kg 以上每天接受 ≧ 20 mg/day）：
+                <ul>
+                  <li>連續使用 <strong>&lt; 2 週</strong>者：停藥 <strong>2 週後</strong>即可接種活性疫苗。</li>
+                  <li>連續使用 <strong>≧ 2 週（14 天以上）</strong>者：屬活性疫苗接種禁忌，須停藥至少 <strong>1 個月（≧ 28 天）</strong>或確認免疫狀況後再接種。</li>
+                </ul>
+              </li>
+              <li><strong>局部塗抹、吸入性或生理補充劑量類固醇</strong>：可正常接種活性疫苗。</li>
+              <li><strong>非活性疫苗</strong>：不受類固醇使用限制，可依原定時程接種。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="qa-item">
+          <summary>
+            <span class="q-title">
+              <span class="q-badge">Q2</span>
+              接種水痘疫苗後的用藥禁忌有哪些？
+            </span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <ul>
+              <li><strong>水楊酸類藥品（Salicylates，如 Aspirin）</strong>：18 歲以下兒童接種水痘疫苗後 <strong>6 週內</strong>宜避免使用。</li>
+              <li><strong>特定抗病毒藥物</strong>：若接種前 24 小時內曾服用 acyclovir、famciclovir 或 valacyclovir，須於接種後間隔 <strong>14 天以後</strong>才能重新開始服用。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="qa-item">
+          <summary>
+            <span class="q-title">
+              <span class="q-badge">Q4</span>
+              口服輪狀病毒疫苗的實務規範與禁忌有哪些？
+            </span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <ul>
+              <li>國內兩劑型（Rotarix）與三劑型（RotaTeq）均為口服活性減毒疫苗。</li>
+              <li><strong>吐出不用補服</strong>該劑。</li>
+              <li>兩廠牌不建議交替使用；若不確定先前廠牌，建議總共給予 <strong>3 次</strong>。</li>
+              <li><strong>接種禁忌</strong>：曾有嚴重過敏反應、患有 SCID 相關疾病、有腸套疊病史或未經矯正之胃腸道畸形者。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="qa-item">
+          <summary>
+            <span class="q-title">
+              <span class="q-badge new">Q5 新增</span>
+              卡介苗（BCG）打完後多久，TST（結核菌素測驗）會呈現陽性？又會持續多久？
+            </span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <div class="key-point">
+              核心結論：接種 BCG 後，TST 通常在 <strong>4～12 週（多數於 6～12 週內）</strong>轉為陽性；偽陽性干擾在<strong>前 1～2 年最強</strong>，隨後隨時間逐漸遞減，但部分人可持續數年，甚至 <strong>10～15 年以上</strong>（特別是接種時機較晚或重複接種者）。
+            </div>
+
+            <h4>為什麼會偽陽性？（免疫學機轉）</h4>
+            <p>
+              TST 使用的 <strong>PPD（純化蛋白衍生物）</strong>是多種分枝桿菌共有的蛋白混合物，與牛分枝桿菌製成的 <strong>BCG 存在高度交叉反應</strong>，會誘發 T 細胞介導的第四型延遲性過敏反應（Type IV hypersensitivity），因此無法單純靠 TST 區分「曾接種 BCG」與「真正的結核分枝桿菌感染」。
+            </p>
+
+            <h4>影響陽性持續時間的關鍵因素</h4>
+            <ul>
+              <li><strong>接種年齡</strong>：<strong>新生兒或嬰兒期</strong>接種者（如台灣常規時程），TST 反應消退較快，多數在 <strong>3～5 年內</strong>逐漸減弱或轉陰；若在<strong>較大兒童或成人期</strong>接種（或重複接種多劑），陽性反應則可能持續 <strong>10～15 年以上</strong>。</li>
+              <li><strong>硬結大小（Induration size）</strong>：BCG 引起的反應多半偏小（常落在 <strong>&lt; 10 mm 或 10～14 mm</strong>）；若硬結 <strong>≥ 15 mm</strong>（或在高度暴露風險者 ≥ 10 mm），單純由 BCG 造成的機率就大幅下降，應高度懷疑真正感染。</li>
+            </ul>
+
+            <h4>臨床判讀與鑑別重點（國考／查房易踩雷）</h4>
+            <ol>
+              <li><strong>絕對不要把陽性一律當成 BCG 干擾</strong>：遇到<strong>有確定結核病接觸史、免疫低下、或出現臨床症狀</strong>的兒童，即使打過 BCG 且還在幼兒期，TST 陽性仍應<strong>優先視為真正的結核感染（LTBI 或活動性 TB）</strong>進行評估與處置（搭配胸腔 X 光等檢查）。</li>
+              <li><strong>何時改用 IGRA？</strong>：因為 IGRA（如 QuantiFERON-TB Gold、T-SPOT.TB）針對的是 BCG 缺失的 RD1 區段抗原（ESAT-6、CFP-10），<strong>幾乎不受 BCG 影響</strong>，因此針對曾接種 BCG 的兒童（尤其大於 2 歲），若需排除偽陽性干擾，臨床上可優先考慮或輔助使用 IGRA。</li>
+              <li><strong>與「活性病毒疫苗 28 天間隔」的區別</strong>：前面提過的「間隔 28 天」，是為了避免 <strong>MMR、水痘等活性減毒病毒疫苗</strong>暫時抑制細胞免疫導致 TST／IGRA <strong>偽陰性</strong>，與 BCG 造成 TST <strong>偽陽性</strong>是兩個不同的機轉。</li>
+            </ol>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    整理自兒科臨床教學筆記與外部指引補充，僅供教學與複習參考；實際接種請依最新疾管署與仿單規範為準。
+  </footer>
+
+  <script>
+    function getQAItems() {
+      return Array.from(document.querySelectorAll('details.qa-item'));
+    }
+
+    function updateToggleLabel() {
+      const items = getQAItems();
+      const allOpen = items.length > 0 && items.every(el => el.open);
+      const btn = document.getElementById('toggleAllBtn');
+      if (btn) btn.textContent = allOpen ? '全部收合 Q&A' : '全部展開 Q&A';
+    }
+
+    function toggleAllQA() {
+      const items = getQAItems();
+      const shouldOpen = !items.every(el => el.open);
+      items.forEach(el => { el.open = shouldOpen; });
+      updateToggleLabel();
+    }
+
+    function printGuide() {
+      const items = getQAItems();
+      items.forEach(el => { el.open = true; });
+      updateToggleLabel();
+      window.print();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      getQAItems().forEach(el => {
+        el.addEventListener('toggle', updateToggleLabel);
+      });
+      updateToggleLabel();
+    });
+  </script>
+</body>
+</html>
