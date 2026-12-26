@@ -437,7 +437,20 @@
       header.hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       section.card, .principle-box, details.qa-item { box-shadow: none; break-inside: avoid; }
     }
-  </style>
+  #vax6 .groups{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#vax6 .groups div,#vax6 tbody tr{break-inside:avoid}
+#vax6 .groups div{background:var(--primary-light);padding:14px;border-radius:12px}
+#vax6 .groups strong{display:block;color:var(--primary-dark);margin-bottom:5px}
+#vax6 table{min-width:0}
+#vax6 td:nth-child(n+3){font-weight:700;color:var(--accent)}
+@media screen and (max-width:760px){
+#vax6 .groups{grid-template-columns:1fr}
+#vax6 table,#vax6 tbody,#vax6 tr{display:block}
+#vax6 thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+#vax6 tr{border:1px solid var(--border);border-radius:12px;margin:12px 0;padding:6px 12px}
+#vax6 td{display:grid;grid-template-columns:6em 1fr;gap:6px;padding:6px 0;border:0}
+#vax6 td:before{content:attr(data-label);color:var(--muted);font-weight:400}
+}</style>
 </head>
 <body>
   <div class="topbar">
@@ -468,7 +481,7 @@
       <a href="#q1"><span class="num">01</span>28 天間隔與干擾素機轉</a>
       <a href="#q2"><span class="num">02</span>輪狀病毒與 BCG 為何免限</a>
       <a href="#q3"><span class="num">03</span>血液製劑、IVIG 與 IMIG 間隔</a>
-      <a href="#q4"><span class="num">04</span>高頻延伸 Q&amp;A（Q1、Q2、Q4、Q5）</a>
+      <a href="#q4"><span class="num">04</span>高頻延伸 Q&amp;A（Q1、Q2、Q4、Q5、Q6）</a>
     </nav>
 
     <section id="q1" class="card">
@@ -567,7 +580,7 @@
 
     <section id="q4" class="card">
       <h2>
-        4. 其他臨床高頻延伸問題（Q1、Q2、Q4、Q5）
+        4. 其他臨床高頻延伸問題（Q1、Q2、Q4、Q5、Q6）
         <span class="tag">可收合自我測驗</span>
       </h2>
       <div class="qa-controls">
@@ -661,6 +674,37 @@
               <li><strong>何時改用 IGRA？</strong>：因為 IGRA（如 QuantiFERON-TB Gold、T-SPOT.TB）針對的是 BCG 缺失的 RD1 區段抗原（ESAT-6、CFP-10），<strong>幾乎不受 BCG 影響</strong>，因此針對曾接種 BCG 的兒童（尤其大於 2 歲），若需排除偽陽性干擾，臨床上可優先考慮或輔助使用 IGRA。</li>
               <li><strong>與「活性病毒疫苗 28 天間隔」的區別</strong>：前面提過的「間隔 28 天」，是為了避免 <strong>MMR、水痘等活性減毒病毒疫苗</strong>暫時抑制細胞免疫導致 TST／IGRA <strong>偽陰性</strong>，與 BCG 造成 TST <strong>偽陽性</strong>是兩個不同的機轉。</li>
             </ol>
+          </div>
+        </details>
+        <details class="qa-item">
+          <summary>
+            <span class="q-title"><span class="q-badge new">Q6 新增</span>臺灣目前建議哪些兒童接種新冠疫苗？如何接種？感染後何時接種？</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <div id="vax6">
+<h4>一、誰符合 115–116 年度公費資格？</h4>
+<div class="groups">
+<div><strong>首次接種</strong>滿 6 個月至未滿 6 歲，從未打過新冠疫苗。</div>
+<div><strong>幼兒補種</strong>現年滿 6 個月至 4 歲，2026/10/1 前只打過 1 劑。自 2026/11/5 起開放。</div>
+<div><strong>高風險或其他資格</strong>滿 6 個月以上的高風險兒童，或符合其他公費條件者，如指定機構受照顧者。</div>
+</div>
+<p>健康學齡兒童不因年齡就享有公費。未符合公費資格，也不代表有接種禁忌或不建議接種。</p>
+<h4>二、符合資格後，怎麼打？</h4>
+<p><strong>產品適用年齡</strong>　滿 6 個月可用 Moderna XFG，滿 12 歲也可選 Novavax XFG。</p>
+<table aria-label="兒童新冠疫苗本季接種時程"><thead><tr><th scope="col">年齡</th><th scope="col">接種史與資格</th><th scope="col">本季劑次</th><th scope="col">最短間隔</th></tr></thead><tbody>
+<tr><td data-label="年齡">滿 6 個月至 4 歲</td><td data-label="接種史與資格">從未接種</td><td data-label="本季劑次">2 劑</td><td data-label="最短間隔">兩劑相隔 28 天</td></tr>
+<tr><td data-label="年齡">滿 5 歲以上</td><td data-label="接種史與資格">從未接種，符合公費資格</td><td data-label="本季劑次">1 劑</td><td data-label="最短間隔">無前劑</td></tr>
+<tr><td data-label="年齡">滿 6 個月至 4 歲</td><td data-label="接種史與資格">依幼兒補種資格</td><td data-label="本季劑次">補 1 劑</td><td data-label="最短間隔">距前劑 28 天</td></tr>
+<tr><td data-label="年齡">滿 6 個月以上</td><td data-label="接種史與資格">曾接種，依高風險等資格</td><td data-label="本季劑次">1 劑</td><td data-label="最短間隔">距前劑 84 天</td></tr>
+</tbody></table>
+<p><strong>額外 1 劑</strong>　滿 6 個月以上且符合計畫所列免疫不全或免疫低下條件者，距本季第 1 劑至少 180 天後，可由醫師評估加打。</p>
+<h4>三、感染後何時可以接種？</h4>
+<div class="key-point"><strong>2026/12/29 起生效</strong><br>急性症狀緩解、經醫師評估適宜即可接種，無須因感染再等固定天數。仍須確認接種禁忌，並遵守上表的劑次間隔。</div>
+<p>例如，2 歲幼兒初次接種後第 20 天已從新冠康復，仍須等到距第 1 劑滿 28 天，才能評估接種第 2 劑。</p>
+</div><p>疾管署資料（2026/12/26 核對）<br>
+              <a href="https://www.cdc.gov.tw/Category/Page/2Fx-68M6m7mn8dDmLi_SwQ">115–116 年度公費計畫</a> · <a href="https://www.cdc.gov.tw/Category/QAPage/JCyOJznV52tt35_bDBeHfA">接種時程 Q2.1–2.3</a> · <a href="https://www.cdc.gov.tw/Category/QAPage/GP9ID_QaDJzhta4tniP70g">幼兒 Q6.1–6.3</a> · <a href="https://www.cdc.gov.tw/Bulletin/Detail/Eh-eMo-_KXyj2EcEUY_kwA?typeId=9">2026/12/22 公告（12/29 生效）</a>
+            </p>
           </div>
         </details>
       </div>
